@@ -1,9 +1,9 @@
 {
-  "version": "Alpha 0.1.21",
-  "notes": "Discord-Plugins kommen ab jetzt einzeln: Gibt es eine neue Fassung eines Plugins, holt Theme Studio sie von selbst (beim Start vom Studio und beim Windows-Start) – ohne neue Programmversion. Deine Plugin-Einstellungen bleiben dabei erhalten.",
-  "setup": "https://raw.githubusercontent.com/bosa-HD/theme-studio/main/updates/ThemeStudio-Setup-0.1.21.exe",
-  "sha256": "f5da31e9567493f83bb196839aad0c29694442e1df7f4c095a8b7ff39f0a5247",
-  "size": 36729046,
-  "sig": "QqKyvCRYtDfHti1i6q7eL7R6Nt01/5S7LxGpSJpwsbSioStubtsce/CdL0rzB2/A+W1HToZ6AlNQCQtOXjZHAQ==",
-  "date": "2026-11-27T20:31:49.521Z"
+  "version": "Alpha 0.1.22",
+  "notes": "Ab dieser Version braucht Theme Studio einen persönlichen Lizenzschlüssel für deinen PC: Beim ersten Start siehst du deine PC-Kennung und klickst auf „Schlüssel bei BOSA anfragen“ – du bekommst den Schlüssel auf Discord, einfügen, freischalten, fertig. Deine Designs und Einstellungen bleiben erhalten. Neu: Teilnahme- und Lizenzvereinbarung mit Datenschutzhinweisen (im Studio unter „Über Theme Studio“), neues Lizenzfenster im Design des Studios mit Dankeschön-Fenster nach der Freischaltung, Bereiche mit eingeschränkter Lizenz sind auf der Startseite mit „nur ansehen“ markiert, das neue Studio-Logo erscheint überall, neue Installations- und Deinstallations-Oberfläche (beim Deinstallieren wirst du gefragt, ob auch deine Designs und Einstellungen gelöscht werden sollen – Standard ist „Nein“).",
+  "setup": "https://raw.githubusercontent.com/bosa-HD/theme-studio/main/updates/ThemeStudio-Setup-0.1.22.exe",
+  "sha256": "480267027a419037b4b9ceefbd1c3517ae742c2a61ad10b979cf2bf0c3aed5dd",
+  "size": 36538673,
+  "sig": "HX7oZBn4mJU48ha085DKLjsj+CdAYa1IBK0v4GDbGQ5rhofGlyXZdjt+xAfj4OT8CZTpVUVjX/Q/SMXvTGlsCA==",
+  "date": "2026-12-01T17:43:11.644Z"
 }
