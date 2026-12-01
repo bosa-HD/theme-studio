@@ -1,7 +1,7 @@
 /**
  * @name Spotify
  * @author BOSA
- * @version 1.3.0
+ * @version 1.3.1
  * @description Spotify-Steuerung direkt über deiner Sprachverbindung: Titel, Cover, Zurück/Play/Pause/Weiter, Zufall, Wiederholen, Lautstärke und Fortschritt. Nutzt die Spotify-Verknüpfung deines Discord-Kontos (Steuern braucht Spotify Premium). Farben passen sich automatisch dem aktiven Theme an.
  */
 
@@ -283,7 +283,10 @@ module.exports = class Spotify {
     let anchor = null;
     if (rtc) { anchor = rtc; while (anchor.parentElement && anchor.parentElement !== panels) anchor = anchor.parentElement; }
     if (anchor && anchor.parentElement === panels) {
-      if (this.el.nextSibling !== anchor) panels.insertBefore(this.el, anchor);
+      /* Liegt zwischen uns und der Sprachverbindung nur ein anderes Plugin-Element (z. B. Hinweis vom Chatfenster), passt es –
+         sonst schieben sich beide abwechselnd nach unten: Flackern, verschluckte Klicks, Discord hängt */
+      let n = this.el.nextElementSibling; while (n && n !== anchor && n.id === "cf-notes") n = n.nextElementSibling;
+      if (!this.el.isConnected || this.el.parentElement !== panels || n !== anchor) panels.insertBefore(this.el, anchor);
     } else if (!this.el.isConnected || this.el.parentElement !== panels) {
       panels.insertBefore(this.el, panels.firstChild);
     }

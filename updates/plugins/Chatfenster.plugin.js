@@ -1,7 +1,7 @@
 /**
  * @name Chatfenster
  * @author BOSA
- * @version 1.7.0
+ * @version 1.7.1
  * @description Direktnachrichten in einem eigenen, verschiebbaren Fenster – ohne den Kanal zu wechseln. Links alle Chats, oben Reiter für offene Chats, Nachrichten als Sprechblasen, mit Emojis, GIFs und Stickern. Neue Nachrichten erscheinen als Hinweis über der Sprachverbindung. Öffnen über das Chat-Symbol vor dem Plus im Nachrichtenfeld, per Rechtsklick auf einen Nutzer → „Im Chatfenster öffnen“ oder – wenn in den Einstellungen eingeschaltet – mit Strg + Umschalt + C. Farben passen sich dem aktiven Theme an (im Theme Studio unter Discord → Chatfenster frei einstellbar: Flächen, Sprechblasen, Schrift, Rundung, eigenes Hintergrundbild), Deckkraft über das Zahnrad im Fenster einstellbar; dort passt „An aktuelles Theme anpassen“ die Farben an das Theme an, das gerade in Discord läuft. Mit dem Theme-Studio-Mod ab 1.1 lässt sich das Fenster als eigenes Windows-Fenster herauslösen (z. B. auf den zweiten Bildschirm).
  */
 
@@ -1062,6 +1062,8 @@ module.exports = class Chatfenster {
     const rtc = panels.querySelector('[class*="rtcConnectionStatus"]');
     let anchor = null;
     if (rtc) { anchor = rtc; while (anchor.parentElement && anchor.parentElement !== panels) anchor = anchor.parentElement; }
+    /* Die Spotify-Leiste sitzt direkt über der Sprachverbindung – der Hinweis kommt darüber (sonst schieben sich beide endlos hin und her) */
+    if (anchor && anchor.parentElement === panels) { const sp = anchor.previousElementSibling; if (sp && sp.id === "bosa-spotify") anchor = sp; }
     if (anchor && anchor.parentElement === panels) { if (this.$notes.nextSibling !== anchor) panels.insertBefore(this.$notes, anchor); }
     else {
       // ohne Sprachverbindung: direkt über dem eigenen Profil (letzter Eintrag)
