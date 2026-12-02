@@ -1,19 +1,26 @@
 {
- "date": "2026-12-01T18:33:41.992Z",
+ "date": "2026-12-02T14:36:21.548Z",
  "list": [
   {
    "name": "Chatfenster",
    "file": "Chatfenster.plugin.js",
    "version": "1.7.1",
    "url": "https://raw.githubusercontent.com/bosa-HD/theme-studio/main/updates/plugins/Chatfenster.plugin.js",
-   "sha256": "93fc9d210971de2fac6e8130ad931f061a55738bb7213b71456efef498a4fb2d"
+   "sha256": "93fc9d210971de2fac6e8130ad931f061a55738bb7213b71456efef498a4fb2d",
+   "beschreibung": "Direktnachrichten in einem eigenen, verschiebbaren Fenster, ohne den Kanal zu wechseln.",
+   "kategorie": "Chat",
+   "aenderungen": [
+    "Kein Flackern mehr, wenn Spotify-Leiste und Nachrichten-Hinweis zusammen angezeigt werden."
+   ]
   },
   {
    "name": "ScreenShare",
    "file": "ScreenShare.plugin.js",
    "version": "1.9.0",
    "url": "https://raw.githubusercontent.com/bosa-HD/theme-studio/main/updates/plugins/ScreenShare.plugin.js",
-   "sha256": "74cf3f0dbf0e4b56759a85cb65eb1e0ef8dd82d0d95b37829962ff6629745b2a"
+   "sha256": "74cf3f0dbf0e4b56759a85cb65eb1e0ef8dd82d0d95b37829962ff6629745b2a",
+   "beschreibung": "Tastenkürzel für Bildschirmübertragung und Stummschaltung (Mikro und Ton oder nur Mikro).",
+   "kategorie": "Sprache"
   },
   {
    "name": "SoundboardStumm",
@@ -27,7 +34,12 @@
    "file": "Spotify.plugin.js",
    "version": "1.3.1",
    "url": "https://raw.githubusercontent.com/bosa-HD/theme-studio/main/updates/plugins/Spotify.plugin.js",
-   "sha256": "eb3bd6f9a99e89672a8ca2d67c73789a642ecab2d36f88cf13178bb6b7753c6d"
+   "sha256": "eb3bd6f9a99e89672a8ca2d67c73789a642ecab2d36f88cf13178bb6b7753c6d",
+   "beschreibung": "Spotify-Steuerung über deiner Sprachverbindung: Titel, Cover, Play/Pause, Lautstärke. Steuern braucht Spotify Premium.",
+   "kategorie": "Musik",
+   "aenderungen": [
+    "Kein Flackern mehr, wenn Spotify-Leiste und Nachrichten-Hinweis zusammen angezeigt werden."
+   ]
   },
   {
    "name": "ThemeStudio",
@@ -37,5 +49,5 @@
    "sha256": "9c350cd6e74809eb4941de6066d79d1286eef50cd4676100428dd23c10691f01"
   }
  ],
- "sig": "GOz4GEg1Ne0R3+4YLb9nurf3H6CtxscjzynlhMCAWPpzTjKOPHz+2KTS79CBuEB8Exh5K4FpwN3BetF5+AY4BA=="
+ "sig": "wQ6n/lSS71zC6PpDXGuK933Kke7UoGdUPNlImdmIZlI6HWrSvexw9D61s3OZKHLTuXJr9h6fnfDNgfab4XSaCQ=="
 }
