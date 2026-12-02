@@ -1,9 +1,9 @@
 {
-  "version": "Alpha 0.1.23",
-  "notes": "[Neu] Installieren & Updates: Neues Update-Fenster. Du siehst vorher, was neu ist, und danach den Fortschritt in vier Schritten.\n[Verbessert] Installieren & Updates: Das Studio sucht jetzt alle 4 Stunden nach Updates, nicht nur beim Start.\n[Neu] Installieren & Updates: Ist ein Update fehlerhaft, kommst du in den Einstellungen mit „Vorherige Version“ zurück (ab dem nächsten Update). Startet Theme Studio gar nicht mehr, hilft die Notfall-Datei im Ordner Dokumente\\Theme Studio.\n[Neu] Allgemein: Neue linke Leiste mit Start, Projekte, Einstellungen und Hilfe. Die Bereiche wählst du auf der Startseite.\n[Neu] Allgemein: Neue Einstellungen-Seite mit Version, „Nach Updates suchen“ und dem Versionsverlauf.\n[Neu] Allgemein: Fehler und Ideen meldest du mit festen Fragen. Unter „Meine Berichte“ siehst du Status und Antworten.\n[Neu] Allgemein: Nach einem Update zeigt ein kleiner „Neu“-Punkt, wo es etwas Neues gibt.\n[Verbessert] Allgemein: Ein Fehlerbericht ist schneller fertig und zeigt deine Monitore richtig an.\n[Behoben] Windows: Dein eigenes Startknopf-Logo erscheint auch auf der eigenen Leiste und wechselt sofort mit.\n[Behoben] Windows: Die Desktop-Vorschau mit deinen Monitoren ist nicht mehr unten abgeschnitten.\n[Verbessert] Plugin: SoundboardStumm: Das Plugin gibt es nicht mehr. Es wird automatisch aus Discord entfernt.",
-  "setup": "https://raw.githubusercontent.com/bosa-HD/theme-studio/main/updates/ThemeStudio-Setup-0.1.23.exe",
-  "sha256": "423cad2ea4cbb9c64c1f1a0a2da5203b7719fea347d7267f3ceec7e18c8bd6d2",
-  "size": 35426769,
-  "sig": "DZ8NJG+0ZaaesHSntJy8IEbjg8iM/50BdduV3hnec9Hy4DDEonJJG5Zkso3inKG6mEFuard8anM0IJgSSAe6Cg==",
-  "date": "2026-12-02T12:05:41.769Z"
+  "version": "Alpha 0.1.24",
+  "notes": "[Behoben] Allgemein: Ein Fehlerbericht mit einem Bild über „Bild einfügen“ wurde nicht verschickt. Jetzt kommt er mit Bild an.\n[Behoben] Allgemein: Beim Senden eines Fehlerberichts mit Bild sah es so aus, als würde nichts passieren. Jetzt bleibt die Anzeige „Wird gesendet …“ stehen, bis der Bericht wirklich verschickt ist, und wenn etwas schiefgeht, siehst du eine Meldung.\n[Behoben] Allgemein: Hinweise und Fehlermeldungen waren hinter dem Fenster „Hilfe & Feedback“ versteckt, jetzt sind sie davor zu sehen.\n[Verbessert] Allgemein: Ein Fehlerbericht wartet höchstens ein paar Sekunden auf die Monitor-Infos und wird dadurch schneller verschickt.\n[Behoben] Allgemein: Der „Neu“-Punkt an den Einstellungen und anderen Menüpunkten verschwindet jetzt beim Anklicken.",
+  "setup": "https://raw.githubusercontent.com/bosa-HD/theme-studio/main/updates/ThemeStudio-Setup-0.1.24.exe",
+  "sha256": "29fd3b74d14bd9cd26690d18e909e719b142e9f185bf1142350532b10b8290c4",
+  "size": 35427302,
+  "sig": "hIUQ5bwjpSe6noMV4Jmp8N4GgQ6VO1aK4RvImpFw+/f/Yc1/qSEOIAT8VNsnH9vVG9YdCs6hsSsu9oa3FsISDg==",
+  "date": "2026-12-02T13:22:24.312Z"
 }
