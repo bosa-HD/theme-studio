@@ -1,5 +1,5 @@
 {
- "date": "2026-12-03T21:39:32.029Z",
+ "date": "2026-12-03T21:39:37.524Z",
  "list": [
   {
    "name": "Chatfenster",
@@ -11,6 +11,17 @@
    "kategorie": "Chat",
    "aenderungen": [
     "Dateien senden per Büroklammer, Hineinziehen oder Einfügen, dazu Download-Knöpfe für Dateien und Bilder. Im Rechtsklick-Menü ist beim Drüberfahren nur noch „Im Chatfenster öffnen“ markiert."
+   ]
+  },
+  {
+   "name": "LautstaerkeProfile",
+   "file": "LautstaerkeProfile.plugin.js",
+   "version": "1.0.0",
+   "url": "https://raw.githubusercontent.com/bosa-HD/theme-studio/main/updates/plugins/LautstaerkeProfile.plugin.js",
+   "sha256": "0419462445bfc3c838643be6d0945ab1302fd2af463b4a5de73d6dc6a2f911b7",
+   "beschreibung": "Lautstärke-Profile: Für ein Spiel (z. B. Wardogs) oder per Taste die Lautstärke bestimmter Leute im Sprachkanal ändern. Spiel zu oder Taste nochmal = alles wieder wie vorher.",
+   "aenderungen": [
+    "Pro Spiel oder per Taste die Lautstärke bestimmter Leute im Sprachkanal umstellen; Spiel zu oder Taste nochmal = alles wie vorher."
    ]
   },
   {
@@ -42,5 +53,5 @@
    "sha256": "9c350cd6e74809eb4941de6066d79d1286eef50cd4676100428dd23c10691f01"
   }
  ],
- "sig": "MDhvsApKojctET9GgeuRJ2XIIgMI9o/IZ6UCV8Nh+KS9i4B+uZDi6D5IRcksaWCvr1SKtUR/LGl7U6aoDm+YDA=="
+ "sig": "0uyPHtbJQf58gZ0hlugln0T7r6/xHnuv22IekOX52Pjx052rTb3PDhRUFnKFMbJL/+MivR4tbhcl39ceIqaWBQ=="
 }
