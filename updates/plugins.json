@@ -1,16 +1,16 @@
 {
- "date": "2026-12-03T21:39:22.166Z",
+ "date": "2026-12-03T21:39:32.029Z",
  "list": [
   {
    "name": "Chatfenster",
    "file": "Chatfenster.plugin.js",
-   "version": "1.7.1",
+   "version": "1.8.1",
    "url": "https://raw.githubusercontent.com/bosa-HD/theme-studio/main/updates/plugins/Chatfenster.plugin.js",
-   "sha256": "93fc9d210971de2fac6e8130ad931f061a55738bb7213b71456efef498a4fb2d",
+   "sha256": "a6f6945c0e0e215c546b66b8cbed6bd87ae3f565af19bba7c72ae580654373da",
    "beschreibung": "Direktnachrichten in einem eigenen, verschiebbaren Fenster, ohne den Kanal zu wechseln.",
    "kategorie": "Chat",
    "aenderungen": [
-    "Kein Flackern mehr, wenn Spotify-Leiste und Nachrichten-Hinweis zusammen angezeigt werden."
+    "Dateien senden per Büroklammer, Hineinziehen oder Einfügen, dazu Download-Knöpfe für Dateien und Bilder. Im Rechtsklick-Menü ist beim Drüberfahren nur noch „Im Chatfenster öffnen“ markiert."
    ]
   },
   {
@@ -42,5 +42,5 @@
    "sha256": "9c350cd6e74809eb4941de6066d79d1286eef50cd4676100428dd23c10691f01"
   }
  ],
- "sig": "58nxFwNwMixh4sO5jzXV6kOnMGJuU74SMMo9HnEW31fU13S6GmQXz8Z5hJ4L4xRtvepcgXM6BQgSFksqZDnACA=="
+ "sig": "MDhvsApKojctET9GgeuRJ2XIIgMI9o/IZ6UCV8Nh+KS9i4B+uZDi6D5IRcksaWCvr1SKtUR/LGl7U6aoDm+YDA=="
 }
