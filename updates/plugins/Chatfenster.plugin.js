@@ -1,7 +1,7 @@
 /**
  * @name Chatfenster
  * @author BOSA
- * @version 1.7.1
+ * @version 1.8.1
  * @description Direktnachrichten in einem eigenen, verschiebbaren Fenster – ohne den Kanal zu wechseln. Links alle Chats, oben Reiter für offene Chats, Nachrichten als Sprechblasen, mit Emojis, GIFs und Stickern. Neue Nachrichten erscheinen als Hinweis über der Sprachverbindung. Öffnen über das Chat-Symbol vor dem Plus im Nachrichtenfeld, per Rechtsklick auf einen Nutzer → „Im Chatfenster öffnen“ oder – wenn in den Einstellungen eingeschaltet – mit Strg + Umschalt + C. Farben passen sich dem aktiven Theme an (im Theme Studio unter Discord → Chatfenster frei einstellbar: Flächen, Sprechblasen, Schrift, Rundung, eigenes Hintergrundbild), Deckkraft über das Zahnrad im Fenster einstellbar; dort passt „An aktuelles Theme anpassen“ die Farben an das Theme an, das gerade in Discord läuft. Mit dem Theme-Studio-Mod ab 1.1 lässt sich das Fenster als eigenes Windows-Fenster herauslösen (z. B. auf den zweiten Bildschirm).
  */
 
@@ -27,6 +27,8 @@ const MAX_NOTES = 3;
 const ICON = {
   close: "M18.3 5.71 12 12.01l-6.3-6.3-1.4 1.41 6.29 6.3-6.3 6.29 1.42 1.42 6.29-6.3 6.3 6.3 1.41-1.42-6.29-6.29 6.29-6.3z",
   send: "M2.01 21 23 12 2.01 3 2 10l15 2-15 2z",
+  clip: "M16.5 6v11.5c0 2.21-1.79 4-4 4s-4-1.79-4-4V5a2.5 2.5 0 0 1 5 0v10.5c0 .55-.45 1-1 1s-1-.45-1-1V6H10v9.5a2.5 2.5 0 0 0 5 0V5c0-2.21-1.79-4-4-4S7 2.79 7 5v12.5c0 3.04 2.46 5.5 5.5 5.5s5.5-2.46 5.5-5.5V6z",
+  dl: "M5 20h14v-2H5zM19 9h-4V3H9v6H5l7 7z",
   popout: "M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2v-7h-2zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3z",
   dock: "M19 5v14H5V5zm0-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2m-8 13h2v-5h3l-4-4-4 4h3z",
   pin: "M16 9V4h1a1 1 0 0 0 0-2H7a1 1 0 0 0 0 2h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3",
@@ -158,6 +160,20 @@ const CSS = `
 #cf-win .cf-bubble a { color: inherit; text-decoration: underline; }
 #cf-win .cf-row:not(.me) .cf-bubble a { color: var(--text-link, var(--cf-accent)); }
 #cf-win .cf-bubble img.cf-img { display: block; max-width: 260px; max-height: 260px; border-radius: 10px; margin: 4px 0 2px; cursor: pointer; }
+#cf-win .cf-file { display: flex; align-items: center; gap: 8px; margin: 4px 0 2px; padding: 7px 8px 7px 10px; border-radius: 10px; background: color-mix(in srgb, var(--cf-text) 8%, transparent); max-width: 280px; }
+#cf-win .cf-file .cf-fname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+#cf-win .cf-file .cf-fsize { opacity: .7; font-size: 12px; white-space: nowrap; }
+#cf-win .cf-dl { border: 0; background: transparent; color: inherit; cursor: pointer; padding: 3px; border-radius: 6px; display: inline-flex; opacity: .85; }
+#cf-win .cf-dl:hover { opacity: 1; background: color-mix(in srgb, var(--cf-text) 14%, transparent); }
+#cf-win .cf-dl svg { width: 18px; height: 18px; fill: currentColor; }
+#cf-win .cf-imgdl { display: flex; align-items: center; gap: 4px; font-size: 12px; opacity: .75; margin-bottom: 2px; }
+#cf-win .cf-files { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px 0; }
+#cf-win .cf-files[hidden] { display: none; }
+#cf-win .cf-chip { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--cf-accent) 22%, transparent); border: 1px solid color-mix(in srgb, var(--cf-accent) 50%, transparent); font-size: 12.5px; max-width: 220px; }
+#cf-win .cf-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#cf-win .cf-chip button { border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 14px; line-height: 1; padding: 0 2px; }
+#cf-win.cf-drop .cf-msgs { outline: 2px dashed var(--cf-accent); outline-offset: -8px; }
+#user-context-cf-open.cf-menu-focus { background-color: var(--menu-item-default-hover-bg, var(--brand-500, #5865f2)); color: var(--white, #fff); }
 #cf-win .cf-bubble img.cf-emo { width: 22px; height: 22px; vertical-align: -5px; }
 #cf-win .cf-mention { background: color-mix(in srgb, var(--cf-accent) 30%, transparent); border-radius: 4px; padding: 0 3px; font-weight: 600; }
 #cf-win .cf-sys { align-self: center; font-size: 12px; color: var(--cf-muted); margin: 4px 0; }
@@ -283,6 +299,8 @@ module.exports = class Chatfenster {
     try { this.Http = W.getModule((m) => m && typeof m.get === "function" && typeof m.post === "function" && typeof m.del === "function" && typeof m.getXHR !== "function", { searchExports: true }) || null; } catch { this.Http = null; }
     if (!this.Http) { try { this.Http = W.getModule((m) => m && typeof m.post === "function" && typeof m.get === "function" && typeof m.del === "function" && typeof m.patch === "function", { searchExports: true }) || null; } catch {} }
     this.CtxActions = key("closeContextMenu") || null;
+    this.UploadMgr = key("uploadFiles") || null;
+    try { this.CloudUpload = W.getByPrototypeKeys ? W.getByPrototypeKeys("uploadFileToCloud") || null : null; } catch { this.CloudUpload = null; }
     this.Dispatcher = key("dispatch", "subscribe", "unsubscribe") || (this.ChannelStore && this.ChannelStore._dispatcher) || null;
     const missing = [];
     if (!this.ChannelStore || !this.UserStore) missing.push("Kanäle/Nutzer");
@@ -454,7 +472,7 @@ module.exports = class Chatfenster {
         </div>
         <div class="cf-msgs"></div>
         <div class="cf-xp" hidden><div class="cf-xphead"><button class="cf-xptab" data-x="gif">GIFs</button><button class="cf-xptab" data-x="sticker">Sticker</button><button class="cf-xptab" data-x="emoji">Emojis</button></div><input class="cf-xpq" spellcheck="false" placeholder="Suchen …"><div class="cf-xpbody"></div></div>
-        <div class="cf-input"><textarea rows="1" placeholder="Nachricht schreiben …"></textarea><div class="cf-xbtns"><button class="cf-xbtn" data-x="gif" title="GIFs"><svg viewBox="0 0 24 24"><path d="${ICON.gif}"/></svg></button><button class="cf-xbtn" data-x="sticker" title="Sticker"><svg viewBox="0 0 24 24"><path d="${ICON.sticker}"/></svg></button><button class="cf-xbtn" data-x="emoji" title="Emojis"><svg viewBox="0 0 24 24"><path d="${ICON.emoji}"/></svg></button></div><button class="cf-send" title="Senden (Enter)"><svg viewBox="0 0 24 24"><path d="${ICON.send}"/></svg></button></div>
+        <div class="cf-files" hidden></div><div class="cf-input"><textarea rows="1" placeholder="Nachricht schreiben …"></textarea><input type="file" class="cf-fileinp" multiple hidden><div class="cf-xbtns"><button class="cf-xbtn cf-attach" title="Datei anhängen (oder ins Fenster ziehen / einfügen)"><svg viewBox="0 0 24 24"><path d="${ICON.clip}"/></svg></button><button class="cf-xbtn" data-x="gif" title="GIFs"><svg viewBox="0 0 24 24"><path d="${ICON.gif}"/></svg></button><button class="cf-xbtn" data-x="sticker" title="Sticker"><svg viewBox="0 0 24 24"><path d="${ICON.sticker}"/></svg></button><button class="cf-xbtn" data-x="emoji" title="Emojis"><svg viewBox="0 0 24 24"><path d="${ICON.emoji}"/></svg></button></div><button class="cf-send" title="Senden (Enter)"><svg viewBox="0 0 24 24"><path d="${ICON.send}"/></svg></button></div>
       </div>`;
     document.body.appendChild(w);
     this.win = w;
@@ -486,6 +504,7 @@ module.exports = class Chatfenster {
     };
     this.$tabs.onauxclick = (e) => { const t = e.target.closest(".cf-tab"); if (t && e.button === 1) this.closeTab(t.dataset.id); };
     this.$msgs.onclick = (e) => {
+      const dl = e.target.closest("[data-dl]"); if (dl) { e.preventDefault(); this.download(dl.dataset.dl, dl.dataset.name); return; }
       const img = e.target.closest("img.cf-img"); if (img) { window.open(img.dataset.full || img.src, "_blank"); return; }
     };
     this.$msgs.onscroll = () => {
@@ -506,6 +525,16 @@ module.exports = class Chatfenster {
     this.$xp = q(".cf-xp"); this.$xpq = q(".cf-xpq"); this.$xpb = q(".cf-xpbody");
     w.querySelectorAll(".cf-xbtn").forEach((b) => b.onclick = (e) => { e.stopPropagation(); this.xpToggle(b.dataset.x); });
     w.querySelectorAll(".cf-xptab").forEach((b) => b.onclick = () => this.xpShow(b.dataset.x));
+    /* Dateien: Büroklammer, Hineinziehen, Einfügen */
+    this.pending = []; this.$files = q(".cf-files"); const fin = q(".cf-fileinp");
+    q(".cf-attach").onclick = (e) => { e.stopPropagation(); fin.value = ""; fin.click(); };
+    fin.onchange = () => { this.addFiles(fin.files); fin.value = ""; };
+    this.$files.onclick = (e) => { const b = e.target.closest("[data-rm]"); if (b) { this.pending.splice(+b.dataset.rm, 1); this.renderFiles(); } };
+    const hasFiles = (e) => e.dataTransfer && [...(e.dataTransfer.types || [])].includes("Files");
+    w.addEventListener("dragover", (e) => { if (!hasFiles(e)) return; e.preventDefault(); e.stopPropagation(); w.classList.add("cf-drop"); }, true);
+    w.addEventListener("dragleave", (e) => { if (e.target === w || !w.contains(e.relatedTarget)) w.classList.remove("cf-drop"); }, true);
+    w.addEventListener("drop", (e) => { w.classList.remove("cf-drop"); if (!hasFiles(e)) return; e.preventDefault(); e.stopPropagation(); this.addFiles(e.dataTransfer.files); }, true);
+    this.$input.addEventListener("paste", (e) => { const f = e.clipboardData && e.clipboardData.files; if (f && f.length) { e.preventDefault(); e.stopPropagation(); this.addFiles(f); } });
     this.$xpq.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") { this.xpClose(); this.$input.focus(); } });
     this.$xpq.addEventListener("keypress", (e) => e.stopPropagation());
     this.$xpq.oninput = () => { clearTimeout(this._xqt); this._xqt = setTimeout(() => this.xpRender(), this.xp === "gif" ? 400 : 120); };
@@ -912,14 +941,59 @@ module.exports = class Chatfenster {
   }
   async doSend() {
     const cid = this.s.active; if (!cid) return;
-    const text = this.$input.value;
-    if (!text.trim()) return;
+    const text = this.$input.value, files = (this.pending || []).slice();
+    if (!text.trim() && !files.length) return;
     this.$send.disabled = true;
     this.stick = true;
-    const ok = await this.send(cid, text);
+    const ok = files.length ? await this.sendFiles(cid, files, text.trim()) : await this.send(cid, text);
     this.$send.disabled = false;
-    if (ok) { this.$input.value = ""; this.autoGrow(); }
+    if (ok) { this.$input.value = ""; this.autoGrow(); if (files.length) { this.pending = []; this.renderFiles(); } }
     this.$input.focus();
+  }
+
+  /* ================= Dateien senden und herunterladen ================= */
+  fsize(n) { n = +n || 0; if (!n) return ""; return n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(0) + " KB" : (n / 1048576).toFixed(1).replace(".", ",") + " MB"; }
+  addFiles(list) {
+    const add = [...(list || [])].filter((f) => f && typeof f.name === "string");
+    if (!add.length) return;
+    this.pending = (this.pending || []).concat(add).slice(0, 10);
+    this.renderFiles(); try { this.$input.focus(); } catch {}
+  }
+  renderFiles() {
+    if (!this.$files) return; const p = this.pending || [];
+    this.$files.hidden = !p.length;
+    this.$files.innerHTML = p.map((f, i) => `<div class="cf-chip" title="${esc(f.name)}"><span>📎 ${esc(f.name)} · ${esc(this.fsize(f.size))}</span><button data-rm="${i}" title="Entfernen">×</button></div>`).join("");
+  }
+  /* Senden: erst Discords eigener Weg (wie das Plus im Chat), sonst direkt über Discords HTTP-Baustein */
+  async sendFiles(cid, files, text) {
+    if (text.length > 2000) { BdApi.UI.showToast("Nachricht ist zu lang (max. 2000 Zeichen)", { type: "error" }); return false; }
+    if (this.UploadMgr && this.CloudUpload) {
+      try {
+        const uploads = files.map((f) => new this.CloudUpload({ file: f, isClip: false, isThumbnail: false, platform: 1 }, cid, false, 0));
+        await this.UploadMgr.uploadFiles({ channelId: cid, uploads, draftType: 0, parsedMessage: { content: text, invalidEmojis: [], validNonShortcutEmojis: [], tts: false, channel_id: cid }, options: { stickerIds: [] } });
+        return true;
+      } catch (e) { console.error("[Chatfenster] Datei senden (Weg 1)", e); }
+    }
+    if (this.Http) {
+      try {
+        await this.Http.post({ url: "/channels/" + cid + "/messages",
+          attachments: files.map((f, i) => ({ name: "files[" + i + "]", file: f, filename: f.name })),
+          fields: [{ name: "payload_json", value: JSON.stringify({ content: text, attachments: files.map((f, i) => ({ id: i, filename: f.name })) }) }] });
+        return true;
+      } catch (e) { console.error("[Chatfenster] Datei senden (Weg 2)", e); const st = e && (e.status || (e.body && e.body.code));
+        BdApi.UI.showToast(st === 413 || st === 40005 ? "Datei ist zu groß für Discord" : "Datei senden hat nicht geklappt", { type: "error" }); return false; }
+    }
+    BdApi.UI.showToast("Datei senden geht mit dieser Discord-Version noch nicht", { type: "error" }); return false;
+  }
+  async download(url, name) {
+    if (!/^https:\/\//.test(String(url || ""))) return;
+    try {
+      const r = await fetch(url); if (!r.ok) throw new Error(r.status);
+      const blob = await r.blob(), doc = this.win && this.win.ownerDocument || document, a = doc.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = String(name || "datei").replace(/[\\/:*?"<>|]+/g, "_"); doc.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      BdApi.UI.showToast("Wird gespeichert: " + a.download, { type: "success" });
+    } catch (e) { window.open(url, "_blank"); }
   }
 
   /* ================= Zeichnen ================= */
@@ -1007,8 +1081,8 @@ module.exports = class Chatfenster {
       const imgs = [];
       for (const at of m.attachments || []) {
         const isImg = (at.content_type || "").startsWith("image/") || (at.width && at.height);
-        if (isImg) imgs.push(`<img class="cf-img" loading="lazy" src="${esc(at.proxy_url || at.url)}" data-full="${esc(at.url)}" alt="">`);
-        else imgs.push(`<a href="${esc(at.url)}" target="_blank" rel="noopener">📎 ${esc(at.filename || "Datei")}</a>`);
+        if (isImg) imgs.push(`<img class="cf-img" loading="lazy" src="${esc(at.proxy_url || at.url)}" data-full="${esc(at.url)}" alt=""><div class="cf-imgdl"><button class="cf-dl" data-dl="${esc(at.url)}" data-name="${esc(at.filename || "bild")}" title="Bild herunterladen"><svg viewBox="0 0 24 24"><path d="${ICON.dl}"/></svg></button>${esc(at.filename || "")}</div>`);
+        else imgs.push(`<div class="cf-file"><span class="cf-fname">📎 ${esc(at.filename || "Datei")}</span><span class="cf-fsize">${esc(this.fsize(at.size))}</span><button class="cf-dl" data-dl="${esc(at.url)}" data-name="${esc(at.filename || "datei")}" title="Herunterladen"><svg viewBox="0 0 24 24"><path d="${ICON.dl}"/></svg></button></div>`);
       }
       for (const em of m.embeds || []) {
         const im = em.image || (em.type === "image" || em.type === "gifv" ? em.thumbnail : null);
@@ -1255,6 +1329,17 @@ module.exports = class Chatfenster {
       this.closeMenu();
       this.openUser(uid);
     }, true);
+    /* Unser Eintrag gehört nicht zu Discords Menü-Steuerung: beim Drüberfahren selbst markieren und die Markierung der anderen Einträge wegnehmen,
+       sonst bleibt der Eintrag darüber/darunter mit hervorgehoben (1.8.1) */
+    const FOC = /^focused[_-]/;
+    item.addEventListener("mouseenter", () => {
+      let tok = "";
+      menu.querySelectorAll('[class*="focused"]').forEach((n) => { if (n === item) return; n.classList.forEach((c) => { if (FOC.test(c)) { tok = tok || c; } }); [...n.classList].filter((c) => FOC.test(c)).forEach((c) => n.classList.remove(c)); });
+      this._focCls = tok || this._focCls || "";
+      if (this._focCls) item.classList.add(this._focCls);
+      item.classList.add("cf-menu-focus");
+    });
+    item.addEventListener("mouseleave", () => { if (this._focCls) item.classList.remove(this._focCls); item.classList.remove("cf-menu-focus"); });
     msgItem.after(item);
   }
   closeMenu() {
