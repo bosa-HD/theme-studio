@@ -1,5 +1,5 @@
 {
- "date": "2026-12-03T21:39:07.265Z",
+ "date": "2026-12-03T21:39:22.166Z",
  "list": [
   {
    "name": "Chatfenster",
@@ -25,13 +25,13 @@
   {
    "name": "Spotify",
    "file": "Spotify.plugin.js",
-   "version": "1.3.1",
+   "version": "1.4.1",
    "url": "https://raw.githubusercontent.com/bosa-HD/theme-studio/main/updates/plugins/Spotify.plugin.js",
-   "sha256": "eb3bd6f9a99e89672a8ca2d67c73789a642ecab2d36f88cf13178bb6b7753c6d",
+   "sha256": "4d307664905bd60ea101f21cb4783e4f96252351a4e23d64489bf786f14fc312",
    "beschreibung": "Spotify-Steuerung über deiner Sprachverbindung: Titel, Cover, Play/Pause, Lautstärke. Steuern braucht Spotify Premium.",
    "kategorie": "Musik",
    "aenderungen": [
-    "Kein Flackern mehr, wenn Spotify-Leiste und Nachrichten-Hinweis zusammen angezeigt werden."
+    "Spotify wird nach langer Pause wieder aufgeweckt, die Leiste verschwindet, wenn Spotify geschlossen ist (abschaltbar). Lautstärke reagiert sofort, Zufall und Wiederholen springen nicht mehr zurück, Klick auf Cover, Titel oder Interpret öffnet ihn in Spotify."
    ]
   },
   {
@@ -42,5 +42,5 @@
    "sha256": "9c350cd6e74809eb4941de6066d79d1286eef50cd4676100428dd23c10691f01"
   }
  ],
- "sig": "lDTrSzgnHB2xcgrxThK8YV748+nVXzeCKlSoxapCLZYnGukgaFnyqfsKO7YlmeijggWX4iQ5BSAA5q92l8j5BA=="
+ "sig": "58nxFwNwMixh4sO5jzXV6kOnMGJuU74SMMo9HnEW31fU13S6GmQXz8Z5hJ4L4xRtvepcgXM6BQgSFksqZDnACA=="
 }
