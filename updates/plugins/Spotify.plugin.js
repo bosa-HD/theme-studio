@@ -1,12 +1,12 @@
 /**
  * @name Spotify
  * @author BOSA
- * @version 1.3.1
+ * @version 1.4.1
  * @description Spotify-Steuerung direkt über deiner Sprachverbindung: Titel, Cover, Zurück/Play/Pause/Weiter, Zufall, Wiederholen, Lautstärke und Fortschritt. Nutzt die Spotify-Verknüpfung deines Discord-Kontos (Steuern braucht Spotify Premium). Farben passen sich automatisch dem aktiven Theme an.
  */
 
 const API = "https://api.spotify.com/v1/me/player";
-const DEFAULTS = { show: "voice", pollMs: 2500, mini: false };
+const DEFAULTS = { show: "voice", pollMs: 2500, mini: false, hideClosed: true };
 
 const ICONS = {
   prev: "M6 6h2v12H6zm3.5 6 8.5 6V6z",
@@ -41,6 +41,9 @@ const CSS = `
 #bosa-spotify .bs-text{min-width:0;flex:1}
 #bosa-spotify .bs-title{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--header-primary,var(--bs-text))}
 #bosa-spotify .bs-artist{font-size:12px;color:var(--bs-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bosa-spotify .bs-cover,#bosa-spotify .bs-title,#bosa-spotify .bs-artist{cursor:pointer}
+#bosa-spotify .bs-title:hover,#bosa-spotify .bs-artist:hover{text-decoration:underline}
+#bosa-spotify .bs-cover:hover{filter:brightness(1.12)}
 #bosa-spotify .bs-ctrl{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
 #bosa-spotify button{background:transparent;border:0;padding:4px;border-radius:8px;cursor:pointer;color:var(--bs-icon);display:flex;align-items:center;justify-content:center}
 #bosa-spotify button:hover{background:color-mix(in srgb,var(--bs-accent) 18%,transparent);color:var(--bs-icon-hover)}
@@ -129,9 +132,21 @@ module.exports = class Spotify {
     this.fetching = true;
     try {
       const st = await this.api("GET", "");
-      this.state = st;
+      /* Nach längerer Pause meldet Spotify „kein aktives Gerät“ (leere Antwort). Dann den letzten Titel weiter zeigen (pausiert),
+         Play weckt das Gerät wieder auf (wake). */
+      if (st && st.item) { this.lastState = st; if (st.device && st.device.id && st.device.id !== this.lastDevice) { this.lastDevice = st.device.id; try { BdApi.Data.save("Spotify", "lastDevice", st.device.id); } catch {} } }
+      this.state = st || (this.lastState ? Object.assign({}, this.lastState, { is_playing: false, schlaeft: true }) : null);
+      this.applyHold(this.state);
+      /* Ist Spotify überhaupt irgendwo offen? (ohne aktives Gerät alle 10 s nachsehen) – zu: Leiste ausblenden */
+      /* Spotify meldet den letzten Song noch eine Weile, auch wenn die App schon zu ist. Darum alle 4 s die Geräteliste fragen:
+         ist kein Spotify-Gerät mehr da (App überall zu), gilt Spotify als geschlossen. (1.4.1) */
+      if (Date.now() - (this._devAt || 0) > 4000) { this._devAt = Date.now(); try { const d = await this.api("GET", "/devices"); const L = (d && d.devices) || []; /* Lautsprecher (Alexa, Echo, Smart-Speaker …) bleiben immer in der Liste – zählen nur, wenn sie gerade spielen */
+          this.spotifyZu = !st && !L.some(x => x.is_active || /computer|smartphone|tablet/i.test(x.type || ""));
+          this.diagSet({ smart: !!(st && st.smart_shuffle), geraete: L.map(x => (x.name || "?") + " (" + (x.type || "?") + (x.is_active ? ", aktiv" : "") + ")"), spieler: st ? ((st.device && st.device.name) || "?") + (st.is_playing ? " spielt" : " pausiert") : "keiner", zu: this.spotifyZu }); }
+        catch (e) { this.diagSet({ geraeteFehler: (e && (e.reason || e.code)) || String(e) }); } }
+      if (this.spotifyZu) { this.state = null; }
       this.lastFetch = Date.now();
-      this.msg("");
+      if (Date.now() - (this._msgAt || 0) > 6000) this.msg("");   /* Fehlermeldungen 6 s stehen lassen */
     } catch (e) {
       this.state = null;
       if (e && e.code === "NO_LINK") this.msg("Spotify ist nicht mit Discord verknüpft (Einstellungen → Verknüpfungen).");
@@ -142,11 +157,28 @@ module.exports = class Spotify {
     }
   }
 
+  /* Spotify-Gerät wieder aufwecken: Wiedergabe aufs zuletzt benutzte Gerät (sonst den PC) übertragen */
+  async wake(play) {
+    let list = [];
+    try { const d = await this.api("GET", "/devices"); list = (d && d.devices) || []; } catch (e) { return "fehler"; }
+    if (!list.length) { this.msg("Spotify ist gerade nirgends offen – öffne kurz die Spotify-App, dann geht’s wieder."); return "leer"; }
+    if (!this.lastDevice) try { this.lastDevice = BdApi.Data.load("Spotify", "lastDevice") || null; } catch {}
+    const dev = list.find(x => x.id === this.lastDevice) || list.find(x => x.is_active) || list.find(x => /computer/i.test(x.type || "")) || list[0];
+    try { await this.api("PUT", "", { device_ids: [dev.id], play: !!play }); } catch (e) { return "fehler"; }
+    this.msg(""); return "ok";
+  }
+
   async action(method, path, optimistic) {
     if (optimistic) { try { optimistic(); this.render(); } catch {} }
     try { await this.api(method, path); }
     catch (e) {
-      if (e && (e.code === 403 || e.reason === "PREMIUM_REQUIRED")) this.msg("Zum Steuern brauchst du Spotify Premium.");
+      this.diagSet({ letzterFehler: method + " " + path + " → " + (e && e.code) + " " + (e && e.reason || "") });
+      const w = e && e.code === 404 ? await this.wake(path === "/play") : null;
+      if (w === "ok") { if (path !== "/play") { await new Promise(r => setTimeout(r, 600)); try { await this.api(method, path); } catch {} } }
+      else if (w === "leer") { /* Hinweis steht schon da */ }
+      else if (e && e.reason === "PREMIUM_REQUIRED") this.msg("Zum Steuern brauchst du Spotify Premium.");
+      else if (e && e.code === 403) { if (this._hold) { delete this._hold.shuffle_state; delete this._hold.repeat_state; }
+        this.msg(/shuffle/.test(path) ? "Zufall lässt sich gerade nicht umschalten. Ist in Spotify „Smart Shuffle“ an? Dann einmal in der Spotify-App auf normalen Zufall oder aus stellen." : /repeat/.test(path) ? "Wiederholen lässt sich gerade nicht umschalten (Spotify lehnt ab)." : "Spotify lässt das gerade nicht zu (" + (e.reason || "403") + ")."); }
       else if (e && e.code === 404) this.msg("Kein aktives Spotify-Gerät – starte kurz einen Song in Spotify.");
       else this.msg("Hat nicht geklappt (" + (e && (e.reason || e.code)) + ").");
     }
@@ -156,23 +188,53 @@ module.exports = class Spotify {
   playPause() { const p = this.state && this.state.is_playing; this.action("PUT", p ? "/pause" : "/play", () => { this.state.is_playing = !p; }); }
   next() { this.action("POST", "/next"); }
   prev() { this.action("POST", "/previous"); }
-  shuffle() { const v = !(this.state && this.state.shuffle_state); this.action("PUT", "/shuffle?state=" + v, () => { this.state.shuffle_state = v; }); }
+  /* Spotify meldet Änderungen erst nach 1–2 Sekunden zurück. Bis dahin gilt, was du eingestellt hast (sonst springt der Knopf zurück). */
+  diagSet(o) { const j = JSON.stringify(o), d = Object.assign({}, this._diag || {}, o, { zeit: new Date().toLocaleTimeString("de-DE") });
+    if (this._diagLast === j) return; this._diagLast = j; this._diag = d; try { BdApi.Data.save("Spotify", "diag", d); } catch {} }
+  hold(k, v) { (this._hold || (this._hold = {}))[k] = { v, until: Date.now() + 4000 }; }
+  applyHold(st) {
+    if (!st || !this._hold) return;
+    for (const [k, h] of Object.entries(this._hold)) {
+      if (Date.now() > h.until) { delete this._hold[k]; continue; }
+      const cur = k === "vol" ? st.device && st.device.volume_percent : st[k];
+      if (cur === h.v) { delete this._hold[k]; continue; }
+      if (k === "vol") { if (st.device) st.device.volume_percent = h.v; } else st[k] = h.v;
+    }
+  }
+  devQ() { const d = this.state && this.state.device && this.state.device.id; return d ? "&device_id=" + encodeURIComponent(d) : ""; }
+  shuffle() {
+    if (this.state && this.state.smart_shuffle) { this.msg("In Spotify ist „Smart Shuffle“ an – das lässt sich nur in der Spotify-App umschalten."); return; }
+    const v = !(this.state && this.state.shuffle_state); this.hold("shuffle_state", v); this.action("PUT", "/shuffle?state=" + v + this.devQ(), () => { this.state.shuffle_state = v; }); }
   repeat() {
     const order = ["off", "context", "track"];
     const cur = (this.state && this.state.repeat_state) || "off";
     const nxt = order[(order.indexOf(cur) + 1) % 3];
-    this.action("PUT", "/repeat?state=" + nxt, () => { this.state.repeat_state = nxt; });
+    this.hold("repeat_state", nxt);
+    this.action("PUT", "/repeat?state=" + nxt + this.devQ(), () => { this.state.repeat_state = nxt; });
   }
+  /* Lautstärke sofort schicken (höchstens alle 120 ms, der letzte Wert kommt immer an) statt erst nach dem Loslassen */
   setVolume(v) {
+    v = Math.max(0, Math.min(100, Math.round(v)));
+    this.hold("vol", v);
+    if (this.state && this.state.device) this.state.device.volume_percent = v;
     clearTimeout(this._volT);
-    this._volT = setTimeout(() => this.action("PUT", "/volume?volume_percent=" + Math.round(v), () => { if (this.state && this.state.device) this.state.device.volume_percent = v; }), 250);
+    const send = () => {
+      this._volSent = Date.now();
+      this.api("PUT", "/volume?volume_percent=" + v).catch((e) => {
+        if (e && e.code === 404) this.action("PUT", "/volume?volume_percent=" + v);
+        else if (e && (e.code === 403 || e.reason === "PREMIUM_REQUIRED")) this.msg("Zum Steuern brauchst du Spotify Premium.");
+        else if (e && e.code !== 429) this.msg("Lautstärke hat nicht geklappt (" + (e.reason || e.code) + ").");
+      });
+    };
+    const wait = 120 - (Date.now() - (this._volSent || 0));
+    if (wait <= 0) send(); else this._volT = setTimeout(send, wait);
   }
   seek(ms) { this.action("PUT", "/seek?position_ms=" + Math.round(ms), () => { this.state.progress_ms = ms; this.lastFetch = Date.now(); }); }
 
   /* ---------- ui ---------- */
   svg(name) { return `<svg viewBox="0 0 24 24"><path d="${ICONS[name]}"/></svg>`; }
   fmt(ms) { ms = Math.max(0, ms | 0); const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
-  msg(t) { this._msg = t; if (this.el) { const m = this.el.querySelector(".bs-msg"); m.textContent = t; m.style.display = t ? "block" : "none"; } }
+  msg(t) { this._msg = t; this._msgAt = t ? Date.now() : 0; if (this.el) { const m = this.el.querySelector(".bs-msg"); m.textContent = t; m.style.display = t ? "block" : "none"; } }
 
   build() {
     const el = document.createElement("div");
@@ -195,6 +257,14 @@ module.exports = class Spotify {
     q(".bs-next").onclick = () => this.next();
     q(".bs-prev").onclick = () => this.prev();
     q(".bs-shuffle").onclick = () => this.shuffle();
+    /* Cover = Album, Titel = Song, Interpret = Künstler in Spotify öffnen */
+    const oeffnen = (u) => { if (u) try { window.open(u, "_blank"); } catch {} };
+    const item = () => this.state && this.state.item;
+    q(".bs-cover").onclick = () => { const it = item(); oeffnen(it && ((it.album && it.album.external_urls && it.album.external_urls.spotify) || (it.external_urls && it.external_urls.spotify))); };
+    q(".bs-title").onclick = () => { const it = item(); oeffnen(it && it.external_urls && it.external_urls.spotify); };
+    q(".bs-artist").onclick = () => { const it = item(), a = it && ((it.artists && it.artists[0]) || it.show); oeffnen(a && a.external_urls && a.external_urls.spotify); };
+    q(".bs-cover").title = "Album in Spotify öffnen";
+    q(".bs-artist").title = "Interpret in Spotify öffnen";
     q(".bs-repeat").onclick = () => this.repeat();
     const range = q("input[type=range]");
     range.oninput = () => { this.dragVol = true; q(".bs-volnum").textContent = range.value + "%"; this.setVolume(+range.value); };
@@ -271,6 +341,7 @@ module.exports = class Spotify {
   /* ---------- placement ---------- */
   shouldShow() {
     if (!this.socket()) return this.settings.show === "always";
+    if (this.spotifyZu && this.settings.hideClosed !== false) return false;   /* Spotify-App ist zu */
     if (this.settings.show === "always") return true;
     return this.inVoice();
   }
@@ -295,7 +366,7 @@ module.exports = class Spotify {
 
   loop() {
     const shown = this.place();
-    if (!shown) return;
+    if (!shown) { if (this.spotifyZu && this.socket() && Date.now() - this.lastFetch > 5000) { this.lastFetch = Date.now(); this.refresh(); } return; }   /* weiter nachsehen, ob Spotify wieder auf ist */
     if (Date.now() - this.lastFetch > this.settings.pollMs) this.refresh();
     else this.tick();
   }
@@ -334,6 +405,10 @@ module.exports = class Spotify {
     sel.append(new Option("Nur wenn ich in einem Sprachkanal bin", "voice", false, s.show !== "always"));
     sel.append(new Option("Immer", "always", false, s.show === "always"));
     sel.onchange = () => { s.show = sel.value; this.save(); };
+    const hc = document.createElement("label"); hc.style.cssText = "display:flex;gap:10px;align-items:center;cursor:pointer;margin-top:10px;";
+    const hcb = document.createElement("input"); hcb.type = "checkbox"; hcb.checked = s.hideClosed !== false; hcb.style.cssText = "width:18px;height:18px;accent-color:var(--brand-500,#5865f2);";
+    hcb.onchange = () => { s.hideClosed = hcb.checked; this.save(); };
+    hc.append(hcb, Object.assign(document.createElement("span"), { textContent: "Ausblenden, wenn Spotify geschlossen ist" }));
     row.append(lbl, sel);
     const row2 = document.createElement("div");
     row2.style.cssText = "display:flex;gap:10px;align-items:center;";
@@ -346,7 +421,7 @@ module.exports = class Spotify {
     const hint = document.createElement("div");
     hint.style.cssText = "opacity:.75;";
     hint.textContent = "Steuern (Play/Pause, Weiter, Lautstärke …) funktioniert nur mit Spotify Premium – das ist eine Vorgabe von Spotify. Die Lautstärke ist die von Spotify selbst, nicht die von Discord.";
-    root.append(title, status, row, row2, hint);
+    root.append(title, status, row, hc, row2, hint);
     return root;
   }
 };
