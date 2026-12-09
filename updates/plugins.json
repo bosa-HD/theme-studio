@@ -1,5 +1,5 @@
 {
- "date": "2026-12-03T21:39:37.524Z",
+ "date": "2026-12-09T15:17:53.218Z",
  "list": [
   {
    "name": "Chatfenster",
@@ -27,11 +27,14 @@
   {
    "name": "ScreenShare",
    "file": "ScreenShare.plugin.js",
-   "version": "1.9.0",
+   "version": "1.10.0",
    "url": "https://raw.githubusercontent.com/bosa-HD/theme-studio/main/updates/plugins/ScreenShare.plugin.js",
-   "sha256": "74cf3f0dbf0e4b56759a85cb65eb1e0ef8dd82d0d95b37829962ff6629745b2a",
+   "sha256": "2c3699462cc8750e992821cb4fd48703165abb030df25190e129e58b0f6a4b2f",
    "beschreibung": "Tastenkürzel für Bildschirmübertragung und Stummschaltung (Mikro und Ton oder nur Mikro).",
-   "kategorie": "Sprache"
+   "kategorie": "Sprache",
+   "aenderungen": [
+    "Neu: Schaltest du per Taste dauerhaft komplett stumm (Modus „Umschalten“), kann das Plugin dir einen eigenen Status setzen, z. B. „🎧 Bin kurz weg“, und danach den alten zurückholen (ab Werk aus). Andere mit dem Plugin sehen den Text als Sprechblase über deinem Namen im Sprachkanal."
+   ]
   },
   {
    "name": "Spotify",
@@ -53,5 +56,5 @@
    "sha256": "9c350cd6e74809eb4941de6066d79d1286eef50cd4676100428dd23c10691f01"
   }
  ],
- "sig": "0uyPHtbJQf58gZ0hlugln0T7r6/xHnuv22IekOX52Pjx052rTb3PDhRUFnKFMbJL/+MivR4tbhcl39ceIqaWBQ=="
+ "sig": "c47GJKIqFj3xR/J6XAzb+mbICEJpLxf1PSO2FkaAX/zofeE88wWOccmdEy+mVglIcer3b/NO4lK4gFxRM4ynBA=="
 }
