@@ -1,5 +1,5 @@
 {
- "date": "2026-12-09T15:17:53.218Z",
+ "date": "2026-12-10T10:25:21.853Z",
  "list": [
   {
    "name": "Chatfenster",
@@ -27,13 +27,13 @@
   {
    "name": "ScreenShare",
    "file": "ScreenShare.plugin.js",
-   "version": "1.10.0",
+   "version": "1.10.1",
    "url": "https://raw.githubusercontent.com/bosa-HD/theme-studio/main/updates/plugins/ScreenShare.plugin.js",
-   "sha256": "2c3699462cc8750e992821cb4fd48703165abb030df25190e129e58b0f6a4b2f",
+   "sha256": "4c89e7645d913d3e3d840dfc663972299551464d2c7bf4175ee3311417c80e32",
    "beschreibung": "Tastenkürzel für Bildschirmübertragung und Stummschaltung (Mikro und Ton oder nur Mikro).",
    "kategorie": "Sprache",
    "aenderungen": [
-    "Neu: Schaltest du per Taste dauerhaft komplett stumm (Modus „Umschalten“), kann das Plugin dir einen eigenen Status setzen, z. B. „🎧 Bin kurz weg“, und danach den alten zurückholen (ab Werk aus). Andere mit dem Plugin sehen den Text als Sprechblase über deinem Namen im Sprachkanal."
+    "Discord braucht weniger Arbeitsspeicher: Die Monitore werden nicht mehr alle 90 Sekunden neu abgefragt"
    ]
   },
   {
@@ -56,5 +56,5 @@
    "sha256": "9c350cd6e74809eb4941de6066d79d1286eef50cd4676100428dd23c10691f01"
   }
  ],
- "sig": "c47GJKIqFj3xR/J6XAzb+mbICEJpLxf1PSO2FkaAX/zofeE88wWOccmdEy+mVglIcer3b/NO4lK4gFxRM4ynBA=="
+ "sig": "Mv3QutMyn9tFJogrmpXVtMjIU+gKEQ1refDV1GNkbIX+l0X4Sn1RU7KdcA7X+501YIU/aYGC9WxXSKTcWKyhBg=="
 }
