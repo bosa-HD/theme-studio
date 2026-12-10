@@ -1,7 +1,7 @@
 /**
  * @name ScreenShare
  * @author BOSA
- * @version 1.10.0
+ * @version 1.10.1
  * @description Globale Hotkeys: (1) ganzen Bildschirm im Sprachkanal übertragen (an/aus) und (2) Komplett-Stumm per Taste – halten oder umschalten (Mikro + Ton) und (3) Nur-Mikro-Stumm per Taste (halten oder umschalten). Mehrere Tasten pro Funktion, jede wahlweise nur aktiv in einem bestimmten Spiel. Bei Komplett-Stumm per Umschalten auf Wunsch eigener Discord-Status (ab Werk aus) und Sprechblase im Sprachkanal. Monitor für die Übertragung wählbar, eigene Taste zum Monitor-Wechseln während der Übertragung und eine eigene Taste je Monitor (z. B. Taste für Bildschirm 4).
  */
 
@@ -259,7 +259,7 @@ module.exports = class ScreenShare {
 
   /* Monitor-Liste vorab holen und merken: das Abfragen bei Windows dauert ein paar Sekunden, darum nicht erst beim Tastendruck */
   async getScreens(fresh) {
-    if (!fresh && this._screens && Date.now() - this._screensAt < 120000) return this._screens;
+    if (!fresh && this._screens && this._screens.length) return this._screens;   /* [Claude 09.12.] Liste bleibt gemerkt; fehlt ein Monitor, wird beim Tastendruck einmal frisch gefragt */
     try {
       const list = await DiscordNative.desktopCapture.getDesktopCaptureSources({ types: ["screen"], thumbnailSize: { width: 1, height: 1 } });
       this._screens = (list || []).map(s => ({ id: s.id, name: s.name })); this._screensAt = Date.now();
@@ -594,7 +594,7 @@ module.exports = class ScreenShare {
     }
     this.saveSettings();
     this.registerAll();
-    this.getScreens(true).catch(() => {}); clearInterval(this._scrTimer); this._scrTimer = setInterval(() => { this.getScreens(true).catch(() => {}); }, 90000);
+    this.getScreens(true).catch(() => {}); clearInterval(this._scrTimer); this._scrTimer = null;   /* [Claude 09.12.] keine Abfrage alle 90 s mehr: jede ließ im Discord-Hauptprozess Speicher liegen (bis 1,7 GB nach 13 h) */
     this.stsStart();
     this.toast("ScreenShare aktiv – Übertragung: " + this.settings.screen.label + " · Stumm: " + this.bindSummary("deafen") + " · Mikro: " + this.bindSummary("mute"), "success");
   }
