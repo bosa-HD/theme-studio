@@ -1,9 +1,9 @@
 {
-  "version": "0.1.27",
-  "notes": "[Neu] Windows: Die eigene Leiste hat zwei neue Extras: einen Leuchtrand in der Akzentfarbe und „Aktives Programm hervorheben“ (Reiter „Eigene Leiste“).\n[Behoben] Windows: Wird Windows (der Explorer) neu gestartet, kommt die eigene Leiste von selbst wieder.\n[Neu] Windows: Sicherheitsnetz für die eigene Leiste: Hängt sie, startet Theme Studio sie neu. Klappt das mehrmals nicht, kommt die normale Windows-Taskleiste zurück.\n[Behoben] Windows: Hat ein Programm mehrere Fenster, zeigt ein Klick auf sein Symbol eine Liste zum Auswählen.\n[Behoben] Windows: Store-Apps (z. B. WhatsApp) haben in der eigenen Leiste ihr Symbol und werden zusammengefasst.\n[Behoben] Windows: Die Gestaltung der Taskleiste kommt nach einem Windows- oder Explorer-Neustart zuverlässiger zurück.\n[Behoben] Windows: Die Taskleiste wird nach längerer Zeit nicht mehr träge.\n[Behoben] Windows: Die eigene Leiste kommt nach einem Absturz von selbst wieder, die Symbole unten rechts bleiben erhalten.\n[Behoben] Windows: Beim Anwenden der Taskleiste öffnet sich kein leeres oder schwarzes Fenster mehr, der Explorer startet nur noch bei Bedarf neu.\n[Neu] Allgemein: Zusatz-Downloads: BOSA kann dir einzelne neue Fassungen zum Ausprobieren bereitstellen. Du siehst sie unten rechts, liest mit dem Info-Knopf, was drin ist, und lädst, wann du willst. Mit „Zurücksetzen“ kommt die normale Fassung zurück. (nur für Leute, denen BOSA es freigibt)\n[Behoben] Lizenz: Ein Klick auf das Lizenz-Schild (oder den kleinen Lizenz-Knopf) oben öffnet jetzt in der neuen Oberfläche deine Lizenz, auch mit Sonderedition.",
-  "setup": "https://raw.githubusercontent.com/bosa-HD/theme-studio/main/updates/ThemeStudio-Setup-0.1.27.exe",
-  "sha256": "cb2c7e8a26030e28a0beefcaffb22a65e9ab37c314243f73a97d8aa0c41dc5c3",
-  "size": 36211773,
-  "sig": "hr90gckVZ4gXN5e+kcUdKsJ0JbXneXfZE5hgce62x9ABdbOnPfv4fSEagynvQApwfEx8ul3wDfpixAbKGi2vBg==",
-  "date": "2026-12-08T23:43:20.727Z"
+  "version": "0.1.28",
+  "notes": "[Verbessert] Allgemein: In „Fehler melden“ und „Idee vorschlagen“ gibt es jetzt auch die Bereiche, die BOSA dir freigegeben hat (z. B. LED-Steuerung, Sensor-Panel, Mauszeiger).\n[Behoben] Allgemein: Das Feld „Zusatz-Downloads“ unten rechts lässt sich jetzt mit „Später“ wegklicken. Es kommt erst wieder, wenn es etwas Neues für dich gibt.\n[Behoben] Windows: Bekommt ein Programm ein neues Symbol, zeigt das eigene Startmenü jetzt auch das neue an, statt das alte zu behalten.\n[Behoben] Allgemein: LED: Theme Studio findet OpenRGB jetzt auch, wenn es nicht im normalen Programme-Ordner liegt. Ist OpenRGB normal geöffnet, startet „Starten“ es einmal mit Verbindung zum Studio neu.\n[Verbessert] Discord: Themes mit Bildern machen Discord nicht mehr träge (Bilder werden einmal geladen statt ständig neu gelesen).\n[Neu] Discord: Bewegte Themes halten an, solange Discord im Hintergrund ist (abschaltbar unter Einstellungen).",
+  "setup": "https://raw.githubusercontent.com/bosa-HD/theme-studio/main/updates/ThemeStudio-Setup-0.1.28.exe",
+  "sha256": "5463e53e1940d86cc3e60465386b0b4b468cd5afeb22619fae7af87364da65a1",
+  "size": 36326586,
+  "sig": "FWK5leaY0YtQePctp8z7JAs/BufZjmuCFyULG5DGNNHxvVlCyqf8yULVr8hs9yJ7WmU+Pofjwh1ppaufV1gdCQ==",
+  "date": "2026-12-10T14:37:53.428Z"
 }
