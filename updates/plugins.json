@@ -1,5 +1,5 @@
 {
- "date": "2026-12-11T07:19:09.538Z",
+ "date": "2026-12-11T07:19:19.320Z",
  "list": [
   {
    "name": "Chatfenster",
@@ -27,13 +27,13 @@
   {
    "name": "ScreenShare",
    "file": "ScreenShare.plugin.js",
-   "version": "1.10.1",
+   "version": "1.10.2",
    "url": "https://raw.githubusercontent.com/bosa-HD/theme-studio/main/updates/plugins/ScreenShare.plugin.js",
-   "sha256": "4c89e7645d913d3e3d840dfc663972299551464d2c7bf4175ee3311417c80e32",
+   "sha256": "9e017b4c3295107a5f068aa84ce29d0cc9a06061060c633dcd21f8e1e2530615",
    "beschreibung": "Tastenkürzel für Bildschirmübertragung und Stummschaltung (Mikro und Ton oder nur Mikro).",
    "kategorie": "Sprache",
    "aenderungen": [
-    "Discord braucht weniger Arbeitsspeicher: Die Monitore werden nicht mehr alle 90 Sekunden neu abgefragt"
+    "Der Status bei Komplett-Stumm und die Sprechblase im Sprachkanal sind wieder entfernt. Bleibt: Discord braucht weniger Arbeitsspeicher, die Monitore werden nicht mehr alle 90 Sekunden neu abgefragt."
    ]
   },
   {
@@ -56,5 +56,5 @@
    "sha256": "9c350cd6e74809eb4941de6066d79d1286eef50cd4676100428dd23c10691f01"
   }
  ],
- "sig": "QPu+r1D29VjR5GaOFNMkb+EG77mp+OMyry4InURjs2sPH9FucvwAdkglp8g6sT/ifYY1UMomjJF+Kj6EW9AmAg=="
+ "sig": "pwQn2OVn1riyQoWNydKH/zF1dZVLGMQlHLCQ9a6sGjoM8AtpgzhfRFxOTLlOqQKHQp08LEu4UahfPhL/4DMpDA=="
 }
