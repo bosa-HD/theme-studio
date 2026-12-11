@@ -1,7 +1,7 @@
 /**
  * @name Spotify
  * @author BOSA
- * @version 1.4.1
+ * @version 1.4.2
  * @description Spotify-Steuerung direkt über deiner Sprachverbindung: Titel, Cover, Zurück/Play/Pause/Weiter, Zufall, Wiederholen, Lautstärke und Fortschritt. Nutzt die Spotify-Verknüpfung deines Discord-Kontos (Steuern braucht Spotify Premium). Farben passen sich automatisch dem aktiven Theme an.
  */
 
@@ -92,7 +92,58 @@ module.exports = class Spotify {
     // Discord-Funktion zum Erneuern des Spotify-Tokens (Name kann je nach Version abweichen)
     const mod = BdApi.Webpack.getByKeys("getAccessToken", "setActiveDevice") || BdApi.Webpack.getByKeys("getAccessToken");
     this.getAccessToken = mod && typeof mod.getAccessToken === "function" ? mod.getAccessToken.bind(mod) : null;
+    // Discord hat die Funktion umbenannt: nach ihrem Inhalt suchen (holt den Zugang und meldet ihn an Discord)
+    if (!this.getAccessToken) {
+      try {
+        const f = BdApi.Webpack.getModule(m => { if (typeof m !== "function") return false; const t = Function.prototype.toString.call(m);
+          return t.includes("SPOTIFY_ACCOUNT_ACCESS_TOKEN") && !t.includes("REVOKE") && t.length < 1500; }, { searchExports: true });
+        if (f) { this.getAccessToken = f; this._weg1 = "gesucht"; }
+      } catch {}
+    }
+    // 1.4.2: zweiter Weg zum Erneuern – Zugang direkt bei Discord abholen
+    try { this.HTTP = BdApi.Webpack.getByKeys("patch", "put", "get", "del"); } catch {}
+    try { this.Flux = BdApi.Webpack.getByKeys("dispatch", "subscribe", "unsubscribe"); } catch {}
   }
+  /* ===== Zugang erneuern (1.4.2) ===== */
+  // Discord leiht dem Plugin den Spotify-Zugang; der läuft etwa jede Stunde ab.
+  tokenFuer(sock) {
+    const t = this._tok;
+    if (t && t.id === sock.accountId && Date.now() - t.zeit < 50 * 60 * 1000) return t.token;
+    return sock.accessToken;
+  }
+  async tokenErneuern(sock) {
+    if (this._tokLaeuft) return this._tokLaeuft;
+    if (this._tokFehl && Date.now() - this._tokFehl < 60000) return false; // nach Fehlschlag höchstens 1× pro Minute
+    this._tokLaeuft = (async () => {
+      const vorher = sock.accessToken;
+      // Weg 1: Discords eigene Funktion
+      if (this.getAccessToken) {
+        try { await this.getAccessToken(sock.accountId); } catch (e) { this.diagSet({ tokenWeg1: String(e && (e.message || e)).slice(0, 120) }); }
+        const neu = this.socket();
+        if (neu && neu.accessToken && neu.accessToken !== vorher) { this._tok = null; this.diagSet({ token: "erneuert (Weg 1) " + new Date().toLocaleTimeString("de-DE") }); return true; }
+      }
+      // Weg 2: direkt bei Discord abholen
+      if (this.HTTP && this.HTTP.get && sock.accountId) {
+        try {
+          const r = await this.HTTP.get({ url: "/users/@me/connections/spotify/" + sock.accountId + "/access-token" });
+          const tok = r && r.body && (r.body.access_token || r.body.accessToken);
+          if (tok) {
+            this._tok = { id: sock.accountId, token: tok, zeit: Date.now() };
+            try { this.Flux && this.Flux.dispatch({ type: "SPOTIFY_ACCOUNT_ACCESS_TOKEN", accountId: sock.accountId, accessToken: tok }); } catch {}
+            this.diagSet({ token: "erneuert (Weg 2) " + new Date().toLocaleTimeString("de-DE") });
+            return true;
+          }
+          let form = ""; try { form = JSON.stringify({ status: r && r.status, ok: r && r.ok, keys: r ? Object.keys(r).slice(0, 12) : null, body: r && r.body ? (typeof r.body === "string" ? r.body.slice(0, 120) : Object.keys(r.body).slice(0, 12)) : null }); } catch {}
+          this.diagSet({ tokenWeg2: "keine Antwort mit Zugang " + form });
+        } catch (e) { this.diagSet({ tokenWeg2: String(e && (e.status || "") + " " + (e && (e.message || (e.body && JSON.stringify(e.body)) || ""))).slice(0, 160) }); }
+      }
+      this._tokFehl = Date.now();
+      this.diagSet({ token: "Erneuern fehlgeschlagen " + new Date().toLocaleTimeString("de-DE") + " (Weg1=" + (this.getAccessToken ? (this._weg1 || "ja") : "nein") + ", Weg2=" + !!(this.HTTP && this.HTTP.get) + ", Konto=" + !!sock.accountId + ")" });
+      return false;
+    })();
+    try { return await this._tokLaeuft; } finally { this._tokLaeuft = null; }
+  }
+  /* ===== Ende Zugang erneuern ===== */
   socket() {
     try { const sd = this.SpotifyStore && this.SpotifyStore.getActiveSocketAndDevice(); if (sd && sd.socket) return sd.socket; } catch {}
     try {
@@ -111,15 +162,16 @@ module.exports = class Spotify {
     if (!sock || !sock.accessToken) throw { code: "NO_LINK" };
     const res = await fetch(API + path, {
       method,
-      headers: { Authorization: "Bearer " + sock.accessToken, "Content-Type": "application/json" },
+      headers: { Authorization: "Bearer " + this.tokenFuer(sock), "Content-Type": "application/json" },
       body: body ? JSON.stringify(body) : undefined,
     });
-    if (res.status === 401 && !retried && this.getAccessToken) {
-      try { await this.getAccessToken(sock.accountId); } catch {}
-      return this.api(method, path, body, true);
-    }
     if (res.status === 204 || res.status === 202) return null;
     let data = null; try { data = await res.json(); } catch {}
+    // Zugang abgelaufen (meist 401, manchmal nur am Text erkennbar) -> erneuern und einmal neu versuchen
+    const msgTxt = String((data && data.error && (data.error.message || data.error.reason)) || "");
+    if (!retried && (res.status === 401 || /access token/i.test(msgTxt))) {
+      if (await this.tokenErneuern(sock)) return this.api(method, path, body, true);
+    }
     if (!res.ok) {
       const reason = data && data.error && (data.error.reason || data.error.message);
       throw { code: res.status, reason };
