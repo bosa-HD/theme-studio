@@ -1,8 +1,8 @@
 /**
  * @name ScreenShare
  * @author BOSA
- * @version 1.10.1
- * @description Globale Hotkeys: (1) ganzen Bildschirm im Sprachkanal übertragen (an/aus) und (2) Komplett-Stumm per Taste – halten oder umschalten (Mikro + Ton) und (3) Nur-Mikro-Stumm per Taste (halten oder umschalten). Mehrere Tasten pro Funktion, jede wahlweise nur aktiv in einem bestimmten Spiel. Bei Komplett-Stumm per Umschalten auf Wunsch eigener Discord-Status (ab Werk aus) und Sprechblase im Sprachkanal. Monitor für die Übertragung wählbar, eigene Taste zum Monitor-Wechseln während der Übertragung und eine eigene Taste je Monitor (z. B. Taste für Bildschirm 4).
+ * @version 1.10.2
+ * @description Globale Hotkeys: (1) ganzen Bildschirm im Sprachkanal übertragen (an/aus) und (2) Komplett-Stumm per Taste – halten oder umschalten (Mikro + Ton) und (3) Nur-Mikro-Stumm per Taste (halten oder umschalten). Mehrere Tasten pro Funktion, jede wahlweise nur aktiv in einem bestimmten Spiel. Monitor für die Übertragung wählbar, eigene Taste zum Monitor-Wechseln während der Übertragung und eine eigene Taste je Monitor (z. B. Taste für Bildschirm 4).
  */
 
 const IDS = { screen: 1984001, switch: 1984004 };
@@ -17,11 +17,7 @@ const DEFAULTS = {
   screenName: "Bildschirm 1",
   monKeys: {},           // Taste je Monitor: { "screen:3:0": { shortcut, label } }
   toasts: true,
-  // Stumm-Status (1.10.0): Status setzen ab Werk aus, Sprechblasen anzeigen ab Werk an (liest nur mit)
-  stummStatus: { an: false, text: "Bin kurz weg – höre nichts", emoji: "🎧", blasen: true },
 };
-// Unsichtbares Zeichen am Ende des Status: daran erkennt das Plugin bei anderen, dass der Status von uns kommt
-const STS_MARK = "\u2063";
 
 const MOD_VK = {
   ControlLeft: 162, ControlRight: 163,
@@ -81,7 +77,6 @@ module.exports = class ScreenShare {
         f.binds.forEach(b => { b.shortcut = this.fixAltGr(b.shortcut); if (b.game == null) b.game = ""; });
         this._settings[k] = f;
       }
-      this._settings.stummStatus = Object.assign({}, DEFAULTS.stummStatus, saved.stummStatus || {});
     }
     return this._settings;
   }
@@ -300,7 +295,6 @@ module.exports = class ScreenShare {
     if (d.mode === "toggle") {
       if (isDown === false) return;
       this.toggleSelfDeaf();
-      this.stsNachUmschalten();
       return;
     }
     // hold mode
@@ -389,202 +383,6 @@ module.exports = class ScreenShare {
     this._detectIds = [];
   }
 
-  /* ===== Stumm-Status + Sprechblase (1.10.0) ===== */
-  // Komplett stumm per Taste im Modus „Umschalten“ -> eigener Discord-Status (mit unsichtbarer Markierung).
-  // Andere mit diesem Plugin sehen den Text als Sprechblase über dem Namen im Sprachkanal.
-  // Höchstens eine Status-Änderung alle 5 s, immer erst 2 s nach dem letzten Tastendruck.
-  stsLog(t) {
-    try {
-      const d = this.diag || (this.diag = {});
-      d.sts = (d.sts || []).concat(new Date().toLocaleTimeString("de-DE") + " " + t).slice(-40);
-      BdApi.Data.save("ScreenShare", "diag", d);
-    } catch {}
-  }
-  stsLade() {
-    if (this._stsGeladen) return;
-    this._stsGeladen = true;
-    const W = BdApi.Webpack;
-    try { this.PresenceStore = W.getStore("PresenceStore"); } catch {}
-    try { this.VoiceStateStore = W.getStore("VoiceStateStore"); } catch {}
-    try { this.UserStore = W.getStore("UserStore"); } catch {}
-    try { this.ProtoStore = W.getStore("UserSettingsProtoStore"); } catch {}
-    try { this.ProtoAC = W.getModule(m => m && m.ProtoClass && typeof m.updateAsync === "function" && String(m.ProtoClass.typeName || "").endsWith(".PreloadedUserSettings"), { searchExports: true }); } catch {}
-    try { this.HTTP = W.getByKeys("patch", "put", "get", "del"); } catch {}
-    this.stsLog("geladen: Proto=" + !!this.ProtoAC + " HTTP=" + !!(this.HTTP && this.HTTP.patch) + " ProtoStore=" + !!this.ProtoStore + " Presence=" + !!this.PresenceStore + " VoiceState=" + !!this.VoiceStateStore + " User=" + !!this.UserStore);
-  }
-  stsAktuell() {
-    try {
-      const c = this.ProtoStore && this.ProtoStore.settings && this.ProtoStore.settings.status && this.ProtoStore.settings.status.customStatus;
-      if (!c || (!c.text && !c.emojiName)) return null;
-      return { text: c.text || "", emojiName: c.emojiName || "", emojiId: String(c.emojiId || "0"), expiresAtMs: String(c.expiresAtMs || "0") };
-    } catch { return null; }
-  }
-  async stsSchreiben(cs) {
-    this.stsLade();
-    if (this.ProtoAC) {
-      try {
-        await this.ProtoAC.updateAsync("status", st => {
-          // Discord braucht alle Felder, auch die Zeit, wann der Status gesetzt wurde
-          st.customStatus = cs ? { text: cs.text || "", emojiId: cs.emojiId || "0", emojiName: cs.emojiName || "", expiresAtMs: cs.expiresAtMs || "0", createdAtMs: String(Date.now()) } : undefined;
-        }, 0);
-        // Prüfen, ob Discord es wirklich übernommen hat
-        await new Promise(r => setTimeout(r, 1500));
-        const da = this.stsAktuell();
-        const ok = cs ? !!(da && da.text === (cs.text || "")) : !da;
-        this.stsLog("Proto geschrieben, übernommen=" + ok + " jetzt=" + JSON.stringify(da));
-        if (ok) return true;
-      } catch (e) { console.warn("[ScreenShare] Status (Proto):", e); this.stsLog("Proto-Fehler: " + String(e && (e.message || e)).slice(0, 200)); }
-    }
-    if (this.HTTP && this.HTTP.patch) {
-      try {
-        const id = cs && cs.emojiId && cs.emojiId !== "0" ? cs.emojiId : null;
-        await this.HTTP.patch({ url: "/users/@me/settings", body: { custom_status: cs ? { text: cs.text || null, emoji_name: cs.emojiName || null, emoji_id: id } : null } });
-        await new Promise(r => setTimeout(r, 1500));
-        const da = this.stsAktuell();
-        const ok = cs ? !!(da && da.text === (cs.text || "")) : !da;
-        this.stsLog("HTTP geschrieben, übernommen=" + ok + " jetzt=" + JSON.stringify(da));
-        if (ok) return true;
-      } catch (e) { console.warn("[ScreenShare] Status (HTTP):", e); this.stsLog("HTTP-Fehler: " + String(e && (e.status || "") + " " + JSON.stringify((e && e.body) || e.message || e)).slice(0, 300)); }
-    }
-    return false;
-  }
-  stsNachUmschalten() {
-    const z = this.settings.stummStatus;
-    this.stsLog("Taste umgeschaltet, an=" + !!z.an + " gesetzt=" + !!this._stsGesetzt);
-    if (!z.an && !this._stsGesetzt) return;
-    clearTimeout(this._stsT);
-    this._stsT = setTimeout(() => this.stsAbgleich(), 2000);
-  }
-  async stsAbgleich() {
-    this._stsT = null;
-    if (this._stsLaeuft) return;
-    const warte = this._stsLetzt ? 5000 - (Date.now() - this._stsLetzt) : 0;
-    if (warte > 0) { clearTimeout(this._stsT); this._stsT = setTimeout(() => this.stsAbgleich(), warte + 50); return; }
-    const z = this.settings.stummStatus, taub = this.isDeaf();
-    this.stsLog("Abgleich: stumm=" + taub + " an=" + !!z.an + " gesetzt=" + !!this._stsGesetzt);
-    this._stsLaeuft = true;
-    try {
-      if (taub && z.an && !this._stsGesetzt) {
-        const alt = this.stsAktuell();
-        if (alt && String(alt.text).endsWith(STS_MARK)) { this._stsGesetzt = true; return; } // steht schon drin
-        const text = String(z.text || "").trim().slice(0, 100);
-        if (!text && !z.emoji) return;
-        this._stsLetzt = Date.now();
-        if (await this.stsSchreiben({ text: text + STS_MARK, emojiName: String(z.emoji || "").trim() })) {
-          this._stsGesetzt = true; this._stsAlt = alt;
-          try { BdApi.Data.save("ScreenShare", "statusVorher", { aktiv: true, alt, zeit: Date.now() }); } catch {}
-          this.stsLog("Status gesetzt, jetzt: " + JSON.stringify(this.stsAktuell()));
-          this.toast("Status gesetzt", "success");
-        } else this.toast("Status konnte nicht gesetzt werden (Discord-Version?)", "error");
-      } else if (!taub && this._stsGesetzt) {
-        this._stsLetzt = Date.now();
-        await this.stsZurueck();
-      }
-    } finally { this._stsLaeuft = false; }
-  }
-  async stsZurueck() {
-    const jetzt = this.stsAktuell();
-    // Nur zurücksetzen, wenn noch unser Status drinsteht (sonst hat ihn jemand von Hand geändert)
-    if (!jetzt || String(jetzt.text).endsWith(STS_MARK)) {
-      let alt = this._stsAlt || null;
-      if (alt && alt.expiresAtMs && alt.expiresAtMs !== "0" && Number(alt.expiresAtMs) < Date.now()) alt = null;
-      await this.stsSchreiben(alt);
-    }
-    this._stsGesetzt = false; this._stsAlt = null;
-    try { BdApi.Data.delete("ScreenShare", "statusVorher"); } catch {}
-  }
-  stsStart() {
-    this.stsLade();
-    this._stsSeit = {};
-    try {
-      const v = BdApi.Data.load("ScreenShare", "statusVorher");
-      if (v && v.aktiv) { this._stsGesetzt = true; this._stsAlt = v.alt || null; } // nach Discord-Neustart: später zurücksetzen
-    } catch {}
-    try {
-      BdApi.DOM.addStyle("ScreenShare-blase", `
-        .ss-blase-wirt{position:relative!important;overflow:visible!important}
-        .ss-blase{position:absolute;left:24px;bottom:calc(100% - 2px);z-index:50;width:max-content;max-width:210px;padding:7px 11px;border-radius:12px;
-          background:var(--background-floating,#111214);color:var(--header-primary,#f2f3f5);font-size:13.5px;line-height:18px;font-weight:600;
-          border:2px solid var(--brand-500,#5865f2);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand-500,#5865f2) 25%,transparent),0 4px 14px rgba(0,0,0,.55);
-          white-space:normal;overflow-wrap:anywhere;pointer-events:none;animation:ssBl .2s ease-out,ssPuls 2.4s ease-in-out .2s infinite}
-        .ss-blase:after{content:"";position:absolute;left:12px;bottom:-8px;border:7px solid transparent;border-bottom:0;border-top-color:var(--brand-500,#5865f2)}
-        @keyframes ssPuls{0%,100%{box-shadow:0 0 0 3px color-mix(in srgb,var(--brand-500,#5865f2) 25%,transparent),0 4px 14px rgba(0,0,0,.55)}50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--brand-500,#5865f2) 40%,transparent),0 4px 14px rgba(0,0,0,.55)}}
-        @keyframes ssBl{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}`);
-    } catch {}
-    clearInterval(this._stsTimer);
-    this._stsTimer = setInterval(() => this.stsTick(), 1500);
-  }
-  stsStop() {
-    clearInterval(this._stsTimer); this._stsTimer = null;
-    clearTimeout(this._stsT);
-    this.stsBlasenWeg();
-    try { BdApi.DOM.removeStyle("ScreenShare-blase"); } catch {}
-    if (this._stsGesetzt && !this.isDeaf()) this.stsZurueck().catch(() => {});
-  }
-  stsTick() {
-    // Auch über Discords eigenen Knopf entstummt -> alten Status zurückholen
-    if (this._stsGesetzt && !this.isDeaf() && !this._stsT && !this._stsLaeuft) this._stsT = setTimeout(() => this.stsAbgleich(), 2000);
-    if (this.settings.stummStatus.blasen) this.stsBlasen(); else if (this._stsBlasenDa) this.stsBlasenWeg();
-  }
-  stsBlasenWeg() {
-    document.querySelectorAll(".ss-blase").forEach(b => b.remove());
-    document.querySelectorAll(".ss-blase-wirt").forEach(b => b.classList.remove("ss-blase-wirt"));
-    this._stsBlasenDa = false;
-  }
-  stsUserVon(el) {
-    try {
-      const k = Object.keys(el).find(x => x.startsWith("__reactFiber$") || x.startsWith("__reactInternalInstance$"));
-      let f = k && el[k];
-      for (let i = 0; f && i < 20; i++, f = f.return) {
-        const p = f.memoizedProps;
-        if (p && p.user && p.user.id) return p.user.id;
-      }
-    } catch {}
-    return null;
-  }
-  stsTextVon(uid) {
-    try {
-      const ich = this.UserStore && this.UserStore.getCurrentUser && this.UserStore.getCurrentUser();
-      if (ich && ich.id === uid) { const c = this.stsAktuell(); return c && c.text.endsWith(STS_MARK) ? ((c.emojiName ? c.emojiName + " " : "") + c.text.slice(0, -STS_MARK.length)) : null; }
-      const acts = (this.PresenceStore && this.PresenceStore.getActivities && this.PresenceStore.getActivities(uid)) || [];
-      const a = acts.find(x => x && x.type === 4 && typeof x.state === "string" && x.state.endsWith(STS_MARK));
-      if (!a) return null;
-      const em = a.emoji && !a.emoji.id && a.emoji.name ? a.emoji.name + " " : "";
-      return em + a.state.slice(0, -STS_MARK.length);
-    } catch { return null; }
-  }
-  stsBlasen() {
-    if (!this.VoiceStateStore) return;
-    const jetzt = Date.now(), gesehen = {};
-    const els = document.querySelectorAll('[class*="voiceUser_"]');
-    if (!this._stsBlLog || jetzt - this._stsBlLog > 60000) {
-      this._stsBlLog = jetzt;
-      const ids = Array.from(els).slice(0, 5).map(e => this.stsUserVon(e));
-      this.stsLog("Sprachkanal-Zeilen: " + els.length + ", Kennungen: " + JSON.stringify(ids));
-    }
-    els.forEach(el => {
-      const uid = this.stsUserVon(el);
-      let text = null;
-      if (uid) {
-        let vs = null;
-        try { vs = this.VoiceStateStore.getVoiceStateForUser(uid); } catch {}
-        if (vs && vs.selfDeaf) {
-          gesehen[uid] = true;
-          if (!this._stsSeit[uid]) this._stsSeit[uid] = jetzt;
-          if (jetzt - this._stsSeit[uid] >= 3000) text = this.stsTextVon(uid); // kurzes Halten taucht nie auf
-        }
-      }
-      let b = el.querySelector(":scope > .ss-blase");
-      if (text) {
-        if (!b) { b = document.createElement("div"); b.className = "ss-blase"; el.classList.add("ss-blase-wirt"); el.appendChild(b); }
-        if (b.textContent !== text) b.textContent = text;
-        this._stsBlasenDa = true;
-      } else if (b) { b.remove(); el.classList.remove("ss-blase-wirt"); }
-    });
-    for (const u in this._stsSeit) if (!gesehen[u]) delete this._stsSeit[u];
-  }
-  /* ===== Ende Stumm-Status + Sprechblase ===== */
-
   /* ---------- lifecycle ---------- */
   start() {
     const missing = this.resolveInternals();
@@ -595,7 +393,6 @@ module.exports = class ScreenShare {
     this.saveSettings();
     this.registerAll();
     this.getScreens(true).catch(() => {}); clearInterval(this._scrTimer); this._scrTimer = null;   /* [Claude 09.12.] keine Abfrage alle 90 s mehr: jede ließ im Discord-Hauptprozess Speicher liegen (bis 1,7 GB nach 13 h) */
-    this.stsStart();
     this.toast("ScreenShare aktiv – Übertragung: " + this.settings.screen.label + " · Stumm: " + this.bindSummary("deafen") + " · Mikro: " + this.bindSummary("mute"), "success");
   }
   bindSummary(k) {
@@ -603,7 +400,6 @@ module.exports = class ScreenShare {
     return list.length ? list.join(", ") : "nicht belegt";
   }
   stop() {
-    this.stsStop();
     clearInterval(this._scrTimer); this._scrTimer = null;
     this.stopMouseDetect();
     this.unregisterAll();
@@ -798,36 +594,6 @@ module.exports = class ScreenShare {
     modeRow.append(el("span", "min-width:70px;", "Modus:"), modeSel);
     sec2.append(modeRow);
 
-    // 2b) Stumm-Status + Sprechblase (1.10.0)
-    const z = s.stummStatus;
-    const sec4 = section("Status bei Komplett-Stumm", "Nur im Modus „Umschalten“: Schaltest du per Taste komplett stumm, bekommst du nach 2 Sekunden deinen eigenen Discord-Status. Schaltest du wieder an, kommt dein alter Status zurück. Wer dieses Plugin hat, sieht den Text als Sprechblase über deinem Namen im Sprachkanal.");
-    const cbCss = "width:18px;height:18px;accent-color:var(--brand-500,var(--brand-experiment,#5865f2));";
-    const stLbl = el("label", "display:flex;gap:10px;align-items:center;cursor:pointer;");
-    const stCb = el("input"); stCb.type = "checkbox"; stCb.checked = !!z.an; stCb.style.cssText = cbCss;
-    stCb.onchange = () => {
-      if (!stCb.checked) { z.an = false; this.saveSettings(); return; }
-      stCb.checked = false;
-      BdApi.UI.showConfirmationModal("Hinweis: Status automatisch setzen",
-        "Wenn du das einschaltest, ändert das Plugin deinen Discord-Status von selbst: sobald du per Taste komplett stumm schaltest (Modus „Umschalten“), und danach wieder zurück.\n\n" +
-        "Discord erlaubt Erweiterungen wie diese offiziell nicht. Das Plugin ändert den Status nur nach deinem Tastendruck und höchstens alle 5 Sekunden, das Risiko ist deshalb gering. Ganz ausschließen kann es aber niemand. Die Nutzung erfolgt auf eigene Verantwortung.\n\n" +
-        "Dein Status ist für alle sichtbar, die dein Profil oder die Mitgliederliste sehen.",
-        { confirmText: "Verstanden, einschalten", cancelText: "Abbrechen", onConfirm: () => { z.an = true; stCb.checked = true; this.saveSettings(); } });
-    };
-    stLbl.append(stCb, el("span", "", "Status setzen, wenn ich komplett stumm schalte"));
-    const txRow = el("div", "display:flex;gap:10px;align-items:center;");
-    const emIn = el("input", inputCss + "width:56px;text-align:center;"); emIn.value = z.emoji || ""; emIn.maxLength = 8; emIn.placeholder = "🎧"; emIn.title = "Emoji (optional)";
-    const txIn = el("input", inputCss + "flex:1;"); txIn.value = z.text || ""; txIn.maxLength = 100; txIn.placeholder = "z. B. Bin kurz weg – höre nichts";
-    emIn.onchange = () => { z.emoji = emIn.value.trim(); this.saveSettings(); };
-    txIn.onchange = () => { z.text = txIn.value.trim(); this.saveSettings(); };
-    txRow.append(el("span", "min-width:70px;", "Text:"), emIn, txIn);
-    const blLbl = el("label", "display:flex;gap:10px;align-items:center;cursor:pointer;");
-    const blCb = el("input"); blCb.type = "checkbox"; blCb.checked = !!z.blasen; blCb.style.cssText = cbCss;
-    blCb.onchange = () => { z.blasen = blCb.checked; this.saveSettings(); if (!z.blasen) this.stsBlasenWeg(); };
-    blLbl.append(blCb, el("span", "", "Sprechblasen im Sprachkanal anzeigen (bei Leuten, die komplett stumm sind und dieses Plugin nutzen)"));
-    const stHint = el("div", "opacity:.75;font-size:13px;", s.deafen.mode === "toggle" ? "" : "Hinweis: Oben ist „Halten“ eingestellt – der Status kommt nur im Modus „Umschalten“.");
-    modeSel.addEventListener("change", () => { stHint.textContent = modeSel.value === "toggle" ? "" : "Hinweis: Oben ist „Halten“ eingestellt – der Status kommt nur im Modus „Umschalten“."; });
-    sec4.append(stLbl, txRow, blLbl, stHint);
-
     // 3) Mic only
     const sec3 = section("Nur Mikrofon stumm", "Schaltet nur dein Mikrofon aus – du hörst die anderen weiterhin. Im Modus „Halten“ ist das Mikro tot, solange du die Taste gedrückt hältst, und geht beim Loslassen wieder an.");
     const en3 = el("label", "display:flex;gap:10px;align-items:center;cursor:pointer;");
@@ -849,7 +615,7 @@ module.exports = class ScreenShare {
     cb.onchange = () => { s.toasts = cb.checked; this.saveSettings(); };
     tg.append(cb, el("span", "", "Kurze Meldung bei Start/Stopp der Übertragung anzeigen"));
 
-    root.append(sec1, sec2, sec4, sec3, tg);
+    root.append(sec1, sec2, sec3, tg);
     return root;
   }
 };
