@@ -1,5 +1,5 @@
 {
- "date": "2026-12-10T10:25:21.853Z",
+ "date": "2026-12-11T07:19:09.538Z",
  "list": [
   {
    "name": "Chatfenster",
@@ -39,13 +39,13 @@
   {
    "name": "Spotify",
    "file": "Spotify.plugin.js",
-   "version": "1.4.1",
+   "version": "1.4.2",
    "url": "https://raw.githubusercontent.com/bosa-HD/theme-studio/main/updates/plugins/Spotify.plugin.js",
-   "sha256": "4d307664905bd60ea101f21cb4783e4f96252351a4e23d64489bf786f14fc312",
+   "sha256": "2913aa5a0459751508cb0ea6eecae4ef871c3d307edaaea0e7db8b5445c6c588",
    "beschreibung": "Spotify-Steuerung über deiner Sprachverbindung: Titel, Cover, Play/Pause, Lautstärke. Steuern braucht Spotify Premium.",
    "kategorie": "Musik",
    "aenderungen": [
-    "Spotify wird nach langer Pause wieder aufgeweckt, die Leiste verschwindet, wenn Spotify geschlossen ist (abschaltbar). Lautstärke reagiert sofort, Zufall und Wiederholen springen nicht mehr zurück, Klick auf Cover, Titel oder Interpret öffnet ihn in Spotify."
+    "Behoben: Nach etwa einer Stunde blieb manchmal die Meldung „Spotify antwortet nicht (Missing/invalid/expired access token)“ stehen. Das Plugin holt sich den Spotify-Zugang jetzt selbst neu, notfalls auf einem zweiten Weg."
    ]
   },
   {
@@ -56,5 +56,5 @@
    "sha256": "9c350cd6e74809eb4941de6066d79d1286eef50cd4676100428dd23c10691f01"
   }
  ],
- "sig": "Mv3QutMyn9tFJogrmpXVtMjIU+gKEQ1refDV1GNkbIX+l0X4Sn1RU7KdcA7X+501YIU/aYGC9WxXSKTcWKyhBg=="
+ "sig": "QPu+r1D29VjR5GaOFNMkb+EG77mp+OMyry4InURjs2sPH9FucvwAdkglp8g6sT/ifYY1UMomjJF+Kj6EW9AmAg=="
 }
