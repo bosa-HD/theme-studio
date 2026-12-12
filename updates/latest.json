@@ -1,9 +1,9 @@
 {
-  "version": "0.1.28",
-  "notes": "[Verbessert] Allgemein: In „Fehler melden“ und „Idee vorschlagen“ gibt es jetzt auch die Bereiche, die BOSA dir freigegeben hat (z. B. LED-Steuerung, Sensor-Panel, Mauszeiger).\n[Behoben] Allgemein: Das Feld „Zusatz-Downloads“ unten rechts lässt sich jetzt mit „Später“ wegklicken. Es kommt erst wieder, wenn es etwas Neues für dich gibt.\n[Behoben] Windows: Bekommt ein Programm ein neues Symbol, zeigt das eigene Startmenü jetzt auch das neue an, statt das alte zu behalten.\n[Behoben] Allgemein: LED: Theme Studio findet OpenRGB jetzt auch, wenn es nicht im normalen Programme-Ordner liegt. Ist OpenRGB normal geöffnet, startet „Starten“ es einmal mit Verbindung zum Studio neu.\n[Verbessert] Discord: Themes mit Bildern machen Discord nicht mehr träge (Bilder werden einmal geladen statt ständig neu gelesen).\n[Neu] Discord: Bewegte Themes halten an, solange Discord im Hintergrund ist (abschaltbar unter Einstellungen).",
-  "setup": "https://raw.githubusercontent.com/bosa-HD/theme-studio/main/updates/ThemeStudio-Setup-0.1.28.exe",
-  "sha256": "5463e53e1940d86cc3e60465386b0b4b468cd5afeb22619fae7af87364da65a1",
-  "size": 36326586,
-  "sig": "FWK5leaY0YtQePctp8z7JAs/BufZjmuCFyULG5DGNNHxvVlCyqf8yULVr8hs9yJ7WmU+Pofjwh1ppaufV1gdCQ==",
-  "date": "2026-12-10T14:37:53.428Z"
+  "version": "0.1.29",
+  "notes": "[Verbessert] Allgemein: In Discord und Windows gibt es oben rechts nur noch einen Knopf: „Alles öffnen“ bzw. „Alles schließen“ für alle Abschnitte.\n[Behoben] Discord: Mit „Windows-Hintergrund verwenden (wechselt mit)“ wirkt jetzt auch der Schalter „Discord an den Hintergrund anpassen“. Ist er aus, wechselt nur das Bild und deine eigenen Farben (auch die Schrift) bleiben. (Bericht #12)\n[Neu] Discord: Läuft dein Discord als das neue „Phoenix“, sagt Theme Studio dir jetzt Bescheid, dass Themes und Plugins dort noch nicht gehen, und wie du zurückwechselst.\n[Behoben] Discord: Klickst du in der Vorschau auf einen Bereich (z. B. „Willkommen“), geht jetzt der passende Abschnitt rechts auf und die Einstellung blinkt kurz, statt dass alle Abschnitte zu bleiben.\n[Behoben] Discord: Färbst du den ausgewählten Kanal oder die Kanalnamen, bekommen die Namen der Leute im Sprachkanal (auch deiner) nicht mehr versehentlich dieselbe Farbe. Bitte das Theme einmal neu speichern.\n[Verbessert] Discord: Discord läuft flüssiger: Hintergrundbilder werden beim Speichern nur noch so groß wie dein Bildschirm, das Server-Symbol wird klein und leicht, und Bilder werden nicht mehr doppelt im Theme gespeichert. Ist ein Theme sehr schwer, sagt das Studio Bescheid.\n[Neu] Discord: Schaltest du „Discord an den Hintergrund anpassen“ ein oder wählst ein neues Bild, fragt das Studio, ob deine selbst gesetzten Farben auch mit angepasst werden sollen.",
+  "setup": "https://raw.githubusercontent.com/bosa-HD/theme-studio/main/updates/ThemeStudio-Setup-0.1.29.exe",
+  "sha256": "cfd9d90a0ab6483f473a0592b9221bea489145fe1581221b8e0813bbb4e19a5e",
+  "size": 36331766,
+  "sig": "TyY4Ph0ISxmfJy8WNqKnvzjyT54pHWeKaUtmagnvPf0/GYm51U4ppM/QZbEUhw4lpCJt8zaSZrbqHbjTpjxHBA==",
+  "date": "2026-12-12T14:42:53.303Z"
 }
