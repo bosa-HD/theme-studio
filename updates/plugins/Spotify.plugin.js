@@ -1,7 +1,7 @@
 /**
  * @name Spotify
  * @author BOSA
- * @version 1.4.2
+ * @version 1.4.5
  * @description Spotify-Steuerung direkt über deiner Sprachverbindung: Titel, Cover, Zurück/Play/Pause/Weiter, Zufall, Wiederholen, Lautstärke und Fortschritt. Nutzt die Spotify-Verknüpfung deines Discord-Kontos (Steuern braucht Spotify Premium). Farben passen sich automatisch dem aktiven Theme an.
  */
 
@@ -125,8 +125,17 @@ module.exports = class Spotify {
       // Weg 2: direkt bei Discord abholen
       if (this.HTTP && this.HTTP.get && sock.accountId) {
         try {
-          const r = await this.HTTP.get({ url: "/users/@me/connections/spotify/" + sock.accountId + "/access-token" });
-          const tok = r && r.body && (r.body.access_token || r.body.accessToken);
+          // 1.4.5: volle Adresse der Discord-Schnittstelle (ohne landete die Anfrage auf der Discord-Webseite)
+          const G = (typeof window !== "undefined" && window.GLOBAL_ENV) || {};
+          const basis = G.API_ENDPOINT ? (String(G.API_ENDPOINT).startsWith("//") ? "https:" + G.API_ENDPOINT : G.API_ENDPOINT) + "/v" + (G.API_VERSION || 9) : "https://discord.com/api/v9";
+          const r = await this.HTTP.get({ url: basis + "/users/@me/connections/spotify/" + sock.accountId + "/access-token" });
+          // Discord liefert die Antwort manchmal nur als Text (body leer) – dann selbst auslesen (1.4.3)
+          let b = r && r.body;
+          // 1.4.4: Antwort steckt je nach Discord-Version im Text oder direkt im xhr
+          const roh = [r && r.text, r && r.xhr && r.xhr.responseText, r && r.xhr && r.xhr.response];
+          for (const t of roh) { if (b) break; if (t && typeof t === "object") b = t; else if (typeof t === "string" && t) { try { b = JSON.parse(t); } catch {} } }
+          const tok = b && (b.access_token || b.accessToken || b.token);
+          if (!tok) this.diagSet({ tokenRoh: "Status " + (r && r.status) + " · " + roh.map(t => t == null ? "leer" : typeof t + ":" + (typeof t === "string" ? t.length + (t.trim().startsWith("<") ? " (Webseite)" : "") : Object.keys(t).join("/"))).join(" | ") + (b ? " · Felder: " + Object.keys(b).join(",") : "") });
           if (tok) {
             this._tok = { id: sock.accountId, token: tok, zeit: Date.now() };
             try { this.Flux && this.Flux.dispatch({ type: "SPOTIFY_ACCOUNT_ACCESS_TOKEN", accountId: sock.accountId, accessToken: tok }); } catch {}
@@ -192,17 +201,23 @@ module.exports = class Spotify {
       /* Ist Spotify überhaupt irgendwo offen? (ohne aktives Gerät alle 10 s nachsehen) – zu: Leiste ausblenden */
       /* Spotify meldet den letzten Song noch eine Weile, auch wenn die App schon zu ist. Darum alle 4 s die Geräteliste fragen:
          ist kein Spotify-Gerät mehr da (App überall zu), gilt Spotify als geschlossen. (1.4.1) */
-      if (Date.now() - (this._devAt || 0) > 4000) { this._devAt = Date.now(); try { const d = await this.api("GET", "/devices"); const L = (d && d.devices) || []; /* Lautsprecher (Alexa, Echo, Smart-Speaker …) bleiben immer in der Liste – zählen nur, wenn sie gerade spielen */
+      if (Date.now() - (this._devAt || 0) > (st && st.is_playing ? 4000 : 10000)) { this._devAt = Date.now(); try { const d = await this.api("GET", "/devices"); const L = (d && d.devices) || []; /* Lautsprecher (Alexa, Echo, Smart-Speaker …) bleiben immer in der Liste – zählen nur, wenn sie gerade spielen */
           this.spotifyZu = !st && !L.some(x => x.is_active || /computer|smartphone|tablet/i.test(x.type || ""));
           this.diagSet({ smart: !!(st && st.smart_shuffle), geraete: L.map(x => (x.name || "?") + " (" + (x.type || "?") + (x.is_active ? ", aktiv" : "") + ")"), spieler: st ? ((st.device && st.device.name) || "?") + (st.is_playing ? " spielt" : " pausiert") : "keiner", zu: this.spotifyZu }); }
         catch (e) { this.diagSet({ geraeteFehler: (e && (e.reason || e.code)) || String(e) }); } }
       if (this.spotifyZu) { this.state = null; }
       this.lastFetch = Date.now();
       if (Date.now() - (this._msgAt || 0) > 6000) this.msg("");   /* Fehlermeldungen 6 s stehen lassen */
+      this._fehlerSeit = 0;
     } catch (e) {
-      this.state = null;
-      if (e && e.code === "NO_LINK") this.msg("Spotify ist nicht mit Discord verknüpft (Einstellungen → Verknüpfungen).");
-      else this.msg("Spotify antwortet nicht (" + (e && (e.reason || e.code)) + ").");
+      /* 1.4.3: Kurze Aussetzer (z. B. abgelaufener Zugang, der gleich erneuert wird) nicht anzeigen:
+         letzten Titel pausiert weiter zeigen, Meldung erst nach 60 s ohne Erfolg */
+      if (!this._fehlerSeit) this._fehlerSeit = Date.now();
+      const lange = Date.now() - this._fehlerSeit > 60000;
+      this.lastFetch = Date.now();
+      if (e && e.code === "NO_LINK") { this.state = null; this.msg("Spotify ist nicht mit Discord verknüpft (Einstellungen → Verknüpfungen)."); }
+      else if (!lange && this.lastState) { this.state = Object.assign({}, this.lastState, { is_playing: false, schlaeft: true }); }
+      else { if (!this.lastState) this.state = null; if (lange) this.msg("Spotify antwortet nicht (" + (e && (e.reason || e.code)) + ")."); }
     } finally {
       this.fetching = false;
       this.render();
@@ -419,7 +434,9 @@ module.exports = class Spotify {
   loop() {
     const shown = this.place();
     if (!shown) { if (this.spotifyZu && this.socket() && Date.now() - this.lastFetch > 5000) { this.lastFetch = Date.now(); this.refresh(); } return; }   /* weiter nachsehen, ob Spotify wieder auf ist */
-    if (Date.now() - this.lastFetch > this.settings.pollMs) this.refresh();
+    /* 1.4.3: Läuft nichts, reicht alle 8 s nachsehen (spart Abfragen); Knöpfe im Player fragen sofort nach */
+    const takt = this.state && this.state.is_playing ? this.settings.pollMs : Math.max(this.settings.pollMs, 8000);
+    if (Date.now() - this.lastFetch > takt) this.refresh();
     else this.tick();
   }
 
