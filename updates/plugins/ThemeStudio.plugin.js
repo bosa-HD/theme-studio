@@ -2,28 +2,36 @@
  * @name ThemeStudio
  * @author BOSA
  * @description Verbindung zum Theme Studio: Wenn du im Studio „In Discord speichern“ klickst, wird dein neues Theme sofort eingeschaltet. Ist im Theme „Windows-Hintergrund verwenden“ an, zeigt Discord dein aktuelles Desktop-Bild mit passenden Farben – auch bei einer Diashow. Legt für den Profil-Editor die Liste der Avatar-Dekos und Profil-Rahmen aus dem Discord-Shop ab. Liest nur, schickt nichts weg.
- * @version 1.3.1
+ * @version 1.4.0
  */
 
 module.exports = class ThemeStudio {
   start() {
-    this.wandKey = ""; this.busy = false; this.lastOn = null; this.lastErr = ""; this.log("Plugin gestartet (1.3.1)"); this.flatSeen = new Set();
-    this.timer = setInterval(() => { try { this.check(); } catch (e) {} }, 1500);
+    this.wandKey = ""; this.busy = false; this.lastOn = null; this.lastErr = ""; this.log("Plugin gestartet (1.4.0)"); this.flatSeen = new Set();
+    /* 1.4.0 (27.12.): im eigenen Mod laufen Dateizugriffe nebenbei, Discord wartet nicht darauf. BetterDiscord behält den alten Weg. */
+    this.eigen = /^theme-studio/.test(String(BdApi.version || "")); this.lauf = (this.lauf || 0) + 1; this.prueft = false;
+    this.timer = setInterval(() => { this.check().catch(() => {}); }, 1500);
     this.wandTimer = setInterval(() => { this.wand().catch(() => {}); }, 4000);
     setTimeout(() => { this.wand().catch(() => {}); }, 1500);
     /* Rahmen-Liste für den Profil-Editor: kurz nach dem Start und dann alle 6 Stunden */
-    this.rahmenT = setTimeout(() => { this.rahmen().catch(e => this.log("Rahmen-Liste ging nicht: " + (e && e.message))); }, 12000);
+    this.rahmenT = setTimeout(() => { const los = () => { if (this.timer) this.rahmen().catch(e => this.log("Rahmen-Liste ging nicht: " + (e && e.message))); };
+      if (typeof requestIdleCallback === "function") requestIdleCallback(los, { timeout: 20000 }); else los(); }, 12000);
     this.rahmenTimer = setInterval(() => { this.rahmen().catch(() => {}); }, 6 * 3600 * 1000);
   }
   stop() {
-    clearInterval(this.timer); clearInterval(this.wandTimer); this.timer = this.wandTimer = null; clearTimeout(this.rahmenT); clearInterval(this.rahmenTimer);
-    try { BdApi.DOM.removeStyle("ThemeStudioWandbild"); } catch (e) {} this.wandKey = ""; this.unflat();
+    this.lauf++; clearInterval(this.timer); clearInterval(this.wandTimer); this.timer = this.wandTimer = null; clearTimeout(this.rahmenT); clearInterval(this.rahmenTimer);
+    this.wandWeg();
   }
+  wandWeg() { try { BdApi.DOM.removeStyle("ThemeStudioWandbild"); } catch (e) {} this.wandKey = ""; this.urlFrei(this.wandUrl); this.wandUrl = ""; this.unflat(); }
+  /* Erst nach 5 s freigeben, damit das alte Bild beim Wechsel nicht kurz fehlt */
+  urlFrei(u) { if (u) setTimeout(() => { try { URL.revokeObjectURL(u); } catch (e) {} }, 5000); }
 
   /* Das Studio legt ThemeStudio.aktivieren.json in den Plugin-Ordner: welches Theme eingeschaltet werden soll */
-  check() {
+  async check() {
     let fs, path; try { fs = require("fs"); path = require("path"); } catch (e) { return; }
-    const f = path.join(BdApi.Plugins.folder, "ThemeStudio.aktivieren.json"); if (!fs.existsSync(f)) return;
+    const f = path.join(BdApi.Plugins.folder, "ThemeStudio.aktivieren.json");
+    if (this.eigen) { if (this.prueft) return; this.prueft = true; const l = this.lauf; try { await fs.promises.stat(f); } catch (e) { return; } finally { this.prueft = false; } if (l !== this.lauf) return; }
+    else if (!fs.existsSync(f)) return;
     let j = null; try { j = JSON.parse(fs.readFileSync(f, "utf8")); } catch (e) {}
     const done = () => { try { fs.unlinkSync(f); } catch (e) {} };
     if (!j || !j.file) return done();
@@ -40,11 +48,11 @@ module.exports = class ThemeStudio {
      Holt über Discords eigene Schnittstelle die Shop-Liste und deine Käufe und legt nur die nötigen Angaben ab
      (ThemeStudioRahmen.config.json): Avatar-Dekos (Name, Bild-Kennung) und Profil-Rahmen (Ebenen und Maße). */
   async rahmen() {
-    const W = BdApi.Webpack;
-    const H = W.getModule(m => m && typeof m.get === "function" && typeof m.post === "function" && typeof m.del === "function" && typeof m.getXHR !== "function", { searchExports: true });
+    const W = BdApi.Webpack, passt = m => m && typeof m.get === "function" && typeof m.post === "function" && typeof m.del === "function" && typeof m.getXHR !== "function";
+    const t0 = performance.now(), H = this.http = this.http || await (W.getModuleRuhig ? W.getModuleRuhig(passt, { searchExports: true }) : W.getModule(passt, { searchExports: true })), t1 = performance.now();
     if (!H) return this.log("Rahmen-Liste: Discords Schnittstelle nicht gefunden");
     const body = async url => { try { const r = await H.get({ url }); return r && r.body; } catch (e) { return null; } };
-    const kaeufe = await body("/users/@me/collectibles-purchases"), shop = await body("/collectibles-categories");
+    const kaeufe = await body("/users/@me/collectibles-purchases"), shop = await body("/collectibles-categories"), t2 = performance.now();
     if (!kaeufe && !shop) return this.log("Rahmen-Liste: keine Antwort von Discord");
     const deko = new Map(), pr = new Map(), names = new Map(), mine = new Set();
     const items = (o, cb, d = 0) => { if (!o || d > 7) return; if (Array.isArray(o)) return o.forEach(v => items(v, cb, d + 1)); if (typeof o === "object") { if (Array.isArray(o.items)) o.items.forEach(it => it && cb(it, o)); for (const k in o) if (k !== "items") items(o[k], cb, d + 1); } };
@@ -58,8 +66,8 @@ module.exports = class ThemeStudio {
     if (Array.isArray(kaeufe)) for (const k of kaeufe) for (const it of k.items || []) add(it);
     items(shop, add);
     const out = o => Object.assign(o, { eigen: mine.has(o.sku) });
-    BdApi.Data.save("ThemeStudioRahmen", "liste", { zeit: Date.now(), deko: [...deko.values()].map(out), profilRahmen: [...pr.values()].map(out) });
-    this.log("Rahmen-Liste für den Profil-Editor: " + deko.size + " Avatar-Dekos, " + pr.size + " Profil-Rahmen (" + mine.size + " eigene Teile)");
+    BdApi.Data[BdApi.Data.saveSpaeter ? "saveSpaeter" : "save"]("ThemeStudioRahmen", "liste", { zeit: Date.now(), deko: [...deko.values()].map(out), profilRahmen: [...pr.values()].map(out) });
+    this.log("Rahmen-Liste für den Profil-Editor: " + deko.size + " Avatar-Dekos, " + pr.size + " Profil-Rahmen (" + mine.size + " eigene Teile) – Suche " + Math.round(t1 - t0) + " ms, Abfrage " + Math.round(t2 - t1) + " ms, Auswerten " + Math.round(performance.now() - t2) + " ms");
   }
 
   /* Text aller eingeschalteten Themes (eigener Mod: <ts-themes>, BetterDiscord: <bd-themes>) */
@@ -94,11 +102,12 @@ module.exports = class ThemeStudio {
     /* Im Text der eingeschalteten Themes nachsehen statt über getComputedStyle – das zwingt Discord sonst alle 4 s, alle Stile neu zu berechnen */
     const css = this.themeText(), on = /--tsw-an\s*:\s*1\b/.test(css);
     if (on !== this.lastOn) { this.lastOn = on; this.log(on ? "Theme mit wechselndem Hintergrund ist an" : "Kein Theme mit wechselndem Hintergrund an"); }
-    if (!on) { if (this.wandKey) { BdApi.DOM.removeStyle("ThemeStudioWandbild"); this.wandKey = ""; this.unflat(); } return; }
+    if (!on) { if (this.wandKey) this.wandWeg(); return; }
     try { this.flat(); } catch (e) {}
     const mon = parseInt((/--tsw-mon\s*:\s*(\d+)/.exec(css) || [])[1], 10) || 0;
     /* Ein Bild über alle Monitore gestreckt: das Studio schickt den Ausschnitt des gewählten Monitors mit (x y Breite Höhe als Anteile) */
     const cm = /--tsw-crop\s*:\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/.exec(css), crop = cm ? cm.slice(1, 5).map(Number) : null;
+    if (this.eigen) return this.wandNeben(crop, mon);
     const fs = require("fs"), file = crop ? this.wallFile() : this.wallFile(mon); let st;
     try { st = fs.statSync(file); } catch (e) { if (this.lastErr !== "stat") { this.lastErr = "stat"; this.log("Desktop-Bild nicht lesbar: " + file + " – " + (e && e.message)); } return; }
     const key = file + ":" + String(st.mtimeMs || st.mtime) + ":" + st.size + ":" + (crop ? crop.join(",") : ""); if (key === this.wandKey) return;
@@ -116,6 +125,32 @@ module.exports = class ThemeStudio {
       this.log("Neues Desktop-Bild von Monitor " + (mon + 1) + (crop ? " (Ausschnitt aus dem gestreckten Bild)" : "") + " übernommen (" + Math.round(w) + "×" + Math.round(h) + ", Akzent " + (pal ? pal.accent : "–") + ")");
     } catch (e) { if (this.lastErr !== key) { this.lastErr = key; this.log("Fehler beim Bildwechsel: " + (e && e.message)); } }
     finally { this.busy = false; }
+  }
+
+  /* Eigener Mod: gleiches Ergebnis, aber Lesen und Umwandeln laufen nebenbei. Nach jedem Warten prüfen, ob das Plugin noch läuft. */
+  async wandNeben(crop, mon) {
+    const fs = require("fs").promises, l = this.lauf, weg = () => l !== this.lauf; this.busy = true; let key = "", u1 = "", u2 = "";
+    try {
+      const basis = this.wallFile(); let file = basis, st = null;
+      if (!crop) try { const f = basis.replace(/TranscodedWallpaper$/, "Transcoded_" + String(mon).padStart(3, "0")); st = await fs.stat(f); file = f; } catch (e) {}
+      if (!st) try { st = await fs.stat(basis); } catch (e) { if (!weg() && this.lastErr !== "stat") { this.lastErr = "stat"; this.log("Desktop-Bild nicht lesbar: " + basis + " – " + (e && e.message)); } return; }
+      key = file + ":" + st.mtimeMs + ":" + st.size + ":" + (crop ? crop.join(",") : ""); if (weg() || key === this.wandKey) return;
+      const roh = await fs.readFile(file); if (weg()) return;
+      if (!ArrayBuffer.isView(roh) || roh.length < 1000) throw new Error("Datei zu klein – Windows schreibt gerade");
+      const typ = roh[0] === 0x89 ? "image/png" : roh[0] === 0x52 ? "image/webp" : "image/jpeg", img = new Image();
+      u1 = URL.createObjectURL(new Blob([roh], { type: typ })); img.src = u1; await img.decode(); if (weg()) return;
+      const W0 = img.naturalWidth, H0 = img.naturalHeight, sx = crop ? crop[0] * W0 : 0, sy = crop ? crop[1] * H0 : 0, w = crop ? crop[2] * W0 : W0, h = crop ? crop[3] * H0 : H0;
+      const sc = Math.min(1, 2560 / Math.max(w, h)), c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(w * sc)); c.height = Math.max(1, Math.round(h * sc)); c.getContext("2d").drawImage(img, sx, sy, w, h, 0, 0, c.width, c.height);
+      const pal = this.palette(c, c.width, c.height), bl = await new Promise(r => c.toBlob(r, "image/jpeg", 0.88)); if (weg()) return; if (!bl) throw new Error("Bild ließ sich nicht umwandeln");
+      u2 = URL.createObjectURL(bl); const vor = new Image(); vor.src = u2; await vor.decode(); if (weg()) return;
+      /* Theme inzwischen aus oder gewechselt? Dann nichts mehr setzen */
+      if (!/--tsw-an\s*:\s*1\b/.test(this.themeText())) return;
+      let css = `:root { --tsw-bild: url("${u2}") !important;`; if (pal) for (const k in pal) css += ` --tsw-${k}: ${pal[k]} !important;`; css += " }";
+      BdApi.DOM.addStyle("ThemeStudioWandbild", css); this.urlFrei(this.wandUrl); this.wandUrl = u2; u2 = ""; this.wandKey = key; this.lastErr = "";
+      this.log("Neues Desktop-Bild von Monitor " + (mon + 1) + (crop ? " (Ausschnitt aus dem gestreckten Bild)" : "") + " übernommen (" + Math.round(w) + "×" + Math.round(h) + ", Akzent " + (pal ? pal.accent : "–") + ")");
+    } catch (e) { if (!weg() && this.lastErr !== key) { this.lastErr = key; this.log("Fehler beim Bildwechsel: " + (e && e.message)); } }
+    finally { if (u1) URL.revokeObjectURL(u1); if (u2) URL.revokeObjectURL(u2); if (!weg()) this.busy = false; }
   }
 
   /* Mitgliederliste: breite, deckende Kästen (z. B. hervorgehobene Aktivitäts-Karten) durchsichtig machen – kleine Abzeichen bleiben */
